@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}数据面板 - 管理后台{% endblock %}
+{% block content %}
+<h2>数据面板</h2>
+<div class="grid-2" style="margin-top:20px;">
+    <div class="card">
+        <div class="stat-num">{{ dish_count }}</div>
+        <div class="stat-label">菜谱总数</div>
+    </div>
+    <div class="card">
+        <div class="stat-num">{{ online_dish_count }}</div>
+        <div class="stat-label">上架菜谱</div>
+    </div>
+    <div class="card">
+        <div class="stat-num">{{ cuisine_count }}</div>
+        <div class="stat-label">菜系数量</div>
+    </div>
+    <div class="card">
+        <div class="stat-num">{{ user_count }}</div>
+        <div class="stat-label">注册用户</div>
+    </div>
+</div>
+{% endblock %}

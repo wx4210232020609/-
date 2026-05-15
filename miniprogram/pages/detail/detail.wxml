@@ -1,0 +1,69 @@
+<view class="page" wx:if="{{dish}}">
+  <!-- 封面图区域 -->
+  <view class="cover-section">
+    <image class="cover-img" src="{{dish.cover_image}}" mode="aspectFill" />
+    <view class="cover-overlay">
+      <text class="cuisine-tag">{{dish.cuisine_name}} · {{dish.province}}</text>
+      <text class="cover-name">{{dish.name}}</text>
+      <view class="cover-meta">
+        <text>⏱ {{dish.cooking_time}}分钟</text>
+        <text>⭐ {{dish.difficulty}}</text>
+        <text>🌶️ {{dish.taste}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 食材清单 -->
+  <view class="card">
+    <text class="section-title">📋 食材清单</text>
+    <view class="ingredient-section" wx:for="{{['主料','辅料','调料']}}" wx:key="*this" wx:for-item="typeName">
+      <text class="ingredient-type">{{typeName}}</text>
+      <view class="ingredient-grid">
+        <block wx:for="{{dish.ingredients}}" wx:for-item="ing" wx:key="id">
+          <view class="ingredient-item" wx:if="{{ing.type === typeName}}">
+            <text class="ing-name">{{ing.name}}</text>
+            <text class="ing-amount">{{ing.amount}}</text>
+          </view>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <!-- 烹饪步骤 -->
+  <view class="card">
+    <text class="section-title">👨‍🍳 烹饪步骤</text>
+    <view class="step-item" wx:for="{{dish.steps}}" wx:key="id">
+      <view class="step-number">{{item.step_number}}</view>
+      <view class="step-content">
+        <text>{{item.content}}</text>
+        <image class="step-img" src="{{item.image}}" mode="aspectFill"
+               wx:if="{{item.image}}" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 小贴士 -->
+  <view class="card tips-card" wx:if="{{dish.tips}}">
+    <text class="section-title">💡 烹饪小贴士</text>
+    <text class="tips-text">{{dish.tips}}</text>
+  </view>
+
+  <!-- 底部占位 -->
+  <view style="height:120rpx;"></view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-bar">
+    <view class="bar-action {{isFavorited ? 'active' : ''}}" bindtap="onToggleFavorite">
+      <text>{{isFavorited ? '❤️' : '🤍'}}</text>
+      <text>收藏</text>
+    </view>
+    <view class="bar-action">
+      <text>👍</text>
+      <text>点赞 {{dish.like_count}}</text>
+    </view>
+    <button class="bar-action share-btn" open-type="share">
+      <text>📤</text>
+      <text>分享</text>
+    </button>
+  </view>
+</view>

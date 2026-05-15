@@ -1,0 +1,75 @@
+<view class="page">
+  <!-- 搜索栏 -->
+  <view class="search-bar card" bindtap="onSearchTap">
+    <text class="search-icon">🔍</text>
+    <text class="search-placeholder">搜索菜名、省份、菜系...</text>
+  </view>
+
+  <!-- 热门菜品轮播 -->
+  <swiper class="banner" indicator-dots autoplay circular interval="4000">
+    <block wx:for="{{banners}}" wx:key="id">
+      <swiper-item>
+        <view class="banner-item" bindtap="onDishTap" data-id="{{item.id}}">
+          <image class="banner-img" src="{{item.cover_image}}" mode="aspectFill" lazy-load />
+          <view class="banner-info">
+            <text class="banner-name">{{item.name}}</text>
+            <text class="banner-tag">{{item.cuisine_name}} · {{item.difficulty}}</text>
+          </view>
+        </view>
+      </swiper-item>
+    </block>
+  </swiper>
+
+  <!-- 菜系分类 -->
+  <view class="cuisines-section card">
+    <text class="section-title">📍 按菜系浏览</text>
+    <scroll-view class="cuisine-scroll" scroll-x>
+      <view class="cuisine-tag" wx:for="{{cuisines}}" wx:key="id"
+            bindtap="onCuisineTap" data-id="{{item.id}}">
+        <text>{{item.name}}</text>
+      </view>
+    </scroll-view>
+    <view class="cuisine-grid">
+      <view class="cuisine-item" wx:for="{{cuisines}}" wx:key="id" wx:if="{{index < 8}}"
+            bindtap="onCuisineTap" data-id="{{item.id}}">
+        <text class="cuisine-icon">{{item.name}}</text>
+        <text class="cuisine-count">{{item.dish_count}}道</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 今日推荐 -->
+  <view class="card">
+    <text class="section-title">🍽️ 今日推荐</text>
+    <view class="dish-list">
+      <view class="dish-row" wx:for="{{recommends}}" wx:key="id"
+            bindtap="onDishTap" data-id="{{item.id}}">
+        <image class="dish-thumb" src="{{item.cover_image}}" mode="aspectFill" lazy-load />
+        <view class="dish-info">
+          <text class="dish-name">{{item.name}}</text>
+          <text class="dish-meta">{{item.cuisine_name}} · ⏱ {{item.cooking_time}}分钟 · ⭐ {{item.difficulty}}</text>
+          <text class="dish-taste">{{item.taste}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 快捷入口 -->
+  <view class="quick-entries card">
+    <text class="section-title">快速入口</text>
+    <view class="entry-grid">
+      <view class="entry-item" bindtap="onQuickEntry" data-type="all">
+        <text class="entry-icon">🍳</text>
+        <text>八大菜系</text>
+      </view>
+      <view class="entry-item" bindtap="onQuickEntry" data-type="snack">
+        <text class="entry-icon">🥟</text>
+        <text>地方小吃</text>
+      </view>
+      <view class="entry-item" bindtap="onQuickEntry" data-type="trending">
+        <text class="entry-icon">🔥</text>
+        <text>网红特色菜</text>
+      </view>
+    </view>
+  </view>
+</view>

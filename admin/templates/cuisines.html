@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}菜系管理 - 管理后台{% endblock %}
+{% block content %}
+<h2>菜系管理</h2>
+<div class="card" style="margin-top:16px;">
+    <table>
+        <thead>
+            <tr><th>ID</th><th>名称</th><th>省份</th><th>简介</th><th>排序</th><th>菜谱数</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            {% for c in cuisines %}
+            <tr>
+                <td>{{ c.id }}</td>
+                <td>{{ c.name }}</td>
+                <td>{{ c.province }}</td>
+                <td>{{ c.description[:20] if c.description else '-' }}</td>
+                <td>{{ c.sort_order }}</td>
+                <td>{{ c.dishes.filter_by(status='上架').count() }}</td>
+                <td>
+                    <a href="{{ url_for('admin.delete_cuisine', cuisine_id=c.id) }}"
+                       class="btn btn-danger btn-sm"
+                       onclick="return confirm('确定删除？')">删除</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<h3 style="margin-top:20px;">添加菜系</h3>
+<div class="card">
+    <form method="post">
+        <div class="form-group">
+            <label>菜系名称</label><input type="text" name="name" required>
+        </div>
+        <div class="form-group">
+            <label>所属省份</label><input type="text" name="province" required>
+        </div>
+        <div class="form-group">
+            <label>简介</label><textarea name="description"></textarea>
+        </div>
+        <div class="form-group">
+            <label>排序</label><input type="number" name="sort_order" value="0">
+        </div>
+        <button type="submit" class="btn btn-primary">添加菜系</button>
+    </form>
+</div>
+{% endblock %}

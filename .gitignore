@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.superpowers/
+.claude/
+.env
+*.pyo
+.DS_Store

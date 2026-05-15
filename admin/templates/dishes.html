@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}菜谱管理 - 管理后台{% endblock %}
+{% block content %}
+<h2>菜谱管理</h2>
+<div class="card" style="margin-top:16px;">
+    <table>
+        <thead>
+            <tr><th>ID</th><th>封面</th><th>菜名</th><th>菜系</th><th>难度</th><th>时长</th><th>浏览</th><th>收藏</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            {% for d in dishes %}
+            <tr>
+                <td>{{ d.id }}</td>
+                <td>
+                    {% if d.cover_image %}
+                    <img src="{{ d.cover_image }}" style="width:50px;height:50px;border-radius:4px;object-fit:cover;">
+                    {% else %}
+                    <span style="color:#ccc;">无图</span>
+                    {% endif %}
+                </td>
+                <td>{{ d.name }}</td>
+                <td>{{ d.cuisine.name if d.cuisine else '-' }}</td>
+                <td>{{ d.difficulty }}</td>
+                <td>{{ d.cooking_time }}分钟</td>
+                <td>{{ d.view_count }}</td>
+                <td>{{ d.fav_count }}</td>
+                <td>
+                    <span class="badge {{ 'badge-success' if d.status == '上架' else 'badge-secondary' }}">
+                        {{ d.status }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{{ url_for('admin.toggle_dish', dish_id=d.id) }}"
+                       class="btn btn-sm {{ 'btn-primary' if d.status == '下架' else '' }}">
+                        {{ '上架' if d.status == '下架' else '下架' }}
+                    </a>
+                    <a href="{{ url_for('admin.delete_dish', dish_id=d.id) }}"
+                       class="btn btn-danger btn-sm"
+                       onclick="return confirm('确定删除？')">删除</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h3 style="margin-top:20px;">添加菜谱</h3>
+<div class="card">
+    <form method="post" enctype="multipart/form-data">
+        <div class="grid-2">
+            <div class="form-group">
+                <label>菜品名称</label><input type="text" name="name" required>
+            </div>
+            <div class="form-group">
+                <label>所属菜系</label>
+                <select name="cuisine_id" required>
+                    <option value="">请选择</option>
+                    {% for c in cuisines %}
+                    <option value="{{ c.id }}">{{ c.name }} ({{ c.province }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>烹饪时长(分钟)</label><input type="number" name="cooking_time" value="30">
+            </div>
+            <div class="form-group">
+                <label>难度等级</label>
+                <select name="difficulty">
+                    <option value="简单">简单</option>
+                    <option value="中等" selected>中等</option>
+                    <option value="困难">困难</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>口味特点</label><input type="text" name="taste">
+            </div>
+            <div class="form-group">
+                <label>封面图片</label><input type="file" name="cover_image" accept="image/*">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>菜品简介</label><textarea name="description"></textarea>
+        </div>
+        <div class="form-group">
+            <label>烹饪小贴士</label><textarea name="tips"></textarea>
+        </div>
+        <h4 style="margin-top:16px;">食材清单 (每行一个: 食材名,用量,类型)</h4>
+        <div class="form-group">
+            <textarea name="ingredients" rows="5" placeholder="豆腐,500g,主料&#10;豆瓣酱,2勺,调料&#10;花椒粉,适量,调料"></textarea>
+        </div>
+        <h4 style="margin-top:16px;">烹饪步骤 (每行一个步骤)</h4>
+        <div class="form-group">
+            <textarea name="steps" rows="5" placeholder="豆腐切块焯水2分钟&#10;锅中放油炒肉末&#10;加入豆瓣酱炒出红油"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">添加菜谱</button>
+    </form>
+</div>
+{% endblock %}
