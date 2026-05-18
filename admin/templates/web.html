@@ -217,9 +217,14 @@ img.avatar { display:block; }
   <div class="search-header">
     <div class="search-input-wrap">
       <span>🔍</span>
-      <input type="text" id="searchInput" placeholder="搜菜名、省份、菜系..." onkeydown="if(event.key==='Enter')doSearch()">
+      <input type="text" id="searchInput" placeholder="搜菜名、省份、菜系...或用自然语言搜" onkeydown="if(event.key==='Enter')doSearch()">
     </div>
     <button class="search-btn" onclick="doSearch()">搜索</button>
+  </div>
+  <div style="display:flex;gap:6px;padding:8px 16px;">
+    <span style="font-size:12px;color:#999;">模式:</span>
+    <span id="searchModeLabel" style="font-size:12px;color:var(--primary);cursor:pointer;background:#FFF5F0;padding:4px 12px;border-radius:12px;" onclick="toggleSearchMode()">🔤 关键词</span>
+    <span style="font-size:12px;color:#999;cursor:pointer;background:#f5f5f5;padding:4px 12px;border-radius:12px;" onclick="toggleSearchMode()" id="aiModeLabel">🤖 AI语义搜索</span>
   </div>
   <div id="searchContent"></div>
 </div>
@@ -242,6 +247,24 @@ img.avatar { display:block; }
     <div class="bar-action" id="favBtn" onclick="toggleFav()">🤍<br>收藏</div>
     <div class="bar-action" id="likeBtn" onclick="toggleLike()">👍<br>点赞</div>
     <div class="bar-action" onclick="shareDish()">📤<br>分享</div>
+  </div>
+</div>
+
+<!-- AI 悬浮按钮 -->
+<div id="aiFloatBtn" onclick="toggleAIChat()" style="position:fixed;bottom:100px;right:16px;width:52px;height:52px;background:linear-gradient(135deg,#FF6B35,#FF8C5A);border-radius:50%;box-shadow:0 4px 16px rgba(255,107,53,0.4);z-index:200;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;">🤖</div>
+
+<!-- AI 聊天面板 -->
+<div id="aiChatPanel" style="display:none;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:420px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,0.1);z-index:300;display:none;flex-direction:column;">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f0f0;">
+    <span style="font-weight:700;font-size:15px;">🤖 AI美食助手</span>
+    <span onclick="toggleAIChat()" style="font-size:20px;cursor:pointer;color:#999;">✕</span>
+  </div>
+  <div id="aiChatMessages" style="flex:1;overflow-y:auto;padding:12px;font-size:14px;">
+    <div style="background:#FFF5F0;padding:10px 14px;border-radius:12px;margin-bottom:8px;display:inline-block;max-width:85%;">你好！我是美食助手🤖<br>试试问我：<br>· "酸辣开胃的菜"<br>· "鸡肉怎么做"<br>· "猪肉能换成什么"</div>
+  </div>
+  <div style="display:flex;gap:8px;padding:10px;border-top:1px solid #f0f0f0;">
+    <input id="aiChatInput" placeholder="输入消息..." style="flex:1;padding:10px 14px;border:1px solid #ddd;border-radius:20px;font-size:14px;" onkeydown="if(event.key==='Enter')sendAIMessage()">
+    <button onclick="sendAIMessage()" style="background:var(--primary);color:#fff;border:none;border-radius:20px;padding:10px 20px;font-size:14px;cursor:pointer;">发送</button>
   </div>
 </div>
 
@@ -578,7 +601,7 @@ function openDetail(id) {
       if (!ings.length) return;
       html += '<div class="ing-type">'+type+'</div><div class="ing-grid">';
       ings.forEach(function(i) {
-        html += '<div class="ing-item"><img class="ing-img" loading="lazy" src="'+fixImg(escHtml(i.image))+'" onerror="this.style.opacity=0"><div class="ing-text"><div class="ing-name">'+escHtml(i.name)+'</div><div class="ing-amount">'+escHtml(i.amount)+'</div></div></div>';
+        html += '<div class="ing-item" onclick="showSubstitute(\''+escHtml(i.name)+'\')" style="cursor:pointer;" title="点击查看替换方案"><img class="ing-img" loading="lazy" src="'+fixImg(escHtml(i.image))+'" onerror="this.style.opacity=0"><div class="ing-text"><div class="ing-name">'+escHtml(i.name)+' <span style="font-size:10px;color:var(--primary);">🔄</span></div><div class="ing-amount">'+escHtml(i.amount)+'</div></div></div>';
       });
       html += '</div>';
     });
@@ -628,6 +651,121 @@ function shareDish() {
     navigator.clipboard.writeText(currentDetail.name + ' - 大西瓜美食记\n' + window.location.href);
     showToast('已复制分享信息');
   }
+}
+
+// ========== AI 功能 ==========
+var searchMode = 'keyword';
+
+function toggleSearchMode() {
+  searchMode = searchMode === 'keyword' ? 'ai' : 'keyword';
+  var kw = document.getElementById('searchModeLabel');
+  var ai = document.getElementById('aiModeLabel');
+  if (searchMode === 'ai') {
+    kw.style.cssText = 'font-size:12px;color:#999;cursor:pointer;background:#f5f5f5;padding:4px 12px;border-radius:12px;';
+    ai.style.cssText = 'font-size:12px;color:var(--primary);cursor:pointer;background:#FFF5F0;padding:4px 12px;border-radius:12px;';
+    document.getElementById('searchInput').placeholder = '试试：酸辣开胃的下饭菜...';
+  } else {
+    kw.style.cssText = 'font-size:12px;color:var(--primary);cursor:pointer;background:#FFF5F0;padding:4px 12px;border-radius:12px;';
+    ai.style.cssText = 'font-size:12px;color:#999;cursor:pointer;background:#f5f5f5;padding:4px 12px;border-radius:12px;';
+    document.getElementById('searchInput').placeholder = '搜菜名、省份、菜系...';
+  }
+}
+
+// 重写 doSearch 支持 AI 语义搜索
+var _origDoSearch = doSearch;
+doSearch = function() {
+  var q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  if (searchMode === 'ai') {
+    document.getElementById('searchContent').innerHTML = '<div class="loading">AI 正在理解你的需求...</div>';
+    fetch(BASE + '/ai/search?q=' + encodeURIComponent(q))
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d.code !== 200) throw new Error(d.msg);
+        var results = d.data.results;
+        if (!results || !results.length) {
+          document.getElementById('searchContent').innerHTML = '<div class="empty-state">没找到相关菜谱<br><small>试试换个说法？</small></div>';
+          return;
+        }
+        // 显示相似度分数
+        var html = results.map(function(item) {
+          return '<div class="dish-row" onclick="openDetail('+item.id+')">'+
+            '<img class="dish-thumb" loading="lazy" src="'+fixImg(item.cover_image)+'" onerror="this.style.opacity=0">'+
+            '<div class="dish-info"><div class="dish-name">'+escHtml(item.name)+' <span style="font-size:11px;color:var(--primary);">'+Math.round(item.score*100)+'%</span></div>'+
+            '<div class="dish-meta">'+escHtml(item.cuisine_name)+' · ⭐ '+escHtml(item.difficulty)+'</div>'+
+            '<div class="dish-taste">'+escHtml(item.taste)+'</div></div></div>';
+        }).join('');
+        document.getElementById('searchContent').innerHTML = '<div style="font-size:12px;color:#999;padding:8px 16px;">AI理解: "'+escHtml(q)+'" → 找到'+results.length+'个结果</div>' + html;
+      }).catch(function() {
+        document.getElementById('searchContent').innerHTML = '<div class="empty-state">AI搜索失败，请重试</div>';
+      });
+  } else {
+    _origDoSearch();
+  }
+};
+
+var aiChatHistory = [];
+
+function toggleAIChat() {
+  var panel = document.getElementById('aiChatPanel');
+  panel.style.display = panel.style.display === 'none' || !panel.style.display ? 'flex' : 'none';
+}
+
+function sendAIMessage() {
+  var input = document.getElementById('aiChatInput');
+  var msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  var container = document.getElementById('aiChatMessages');
+  container.innerHTML += '<div style="text-align:right;margin-bottom:8px;"><span style="background:var(--primary);color:#fff;padding:8px 14px;border-radius:12px;display:inline-block;max-width:80%;font-size:14px;">'+escHtml(msg)+'</span></div>';
+  container.innerHTML += '<div id="aiTyping" style="color:#999;font-size:13px;padding:4px 0;">🤖 思考中...</div>';
+  container.scrollTop = container.scrollHeight;
+
+  fetch(BASE + '/ai/chat', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({message: msg, history: aiChatHistory})
+  }).then(function(r) { return r.json(); })
+  .then(function(d) {
+    document.getElementById('aiTyping').remove();
+    var reply = d.data.reply || '抱歉，我没理解你的问题';
+    container.innerHTML += '<div style="margin-bottom:8px;"><span style="background:#FFF5F0;padding:8px 14px;border-radius:12px;display:inline-block;max-width:85%;font-size:14px;">'+escHtml(reply)+'</span></div>';
+
+    // 如果有推荐菜品，显示卡片
+    if (d.data.dishes && d.data.dishes.length > 0) {
+      var dishHtml = '<div style="margin:8px 0;">';
+      d.data.dishes.forEach(function(item) {
+        dishHtml += '<div class="dish-row" onclick="openDetail('+item.id+')" style="border:1px solid #f0f0f0;border-radius:8px;margin-bottom:4px;">'+
+          '<img class="dish-thumb" loading="lazy" src="'+fixImg(item.cover_image)+'" onerror="this.style.opacity=0" style="width:80px;height:60px;">'+
+          '<div class="dish-info"><div class="dish-name">'+escHtml(item.name)+'</div><div class="dish-meta">'+escHtml(item.cuisine_name)+' · ⭐ '+escHtml(item.difficulty)+'</div></div></div>';
+      });
+      dishHtml += '</div>';
+      container.innerHTML += dishHtml;
+    }
+    container.scrollTop = container.scrollHeight;
+
+    aiChatHistory.push({role: 'user', content: msg});
+    aiChatHistory.push({role: 'assistant', content: reply});
+    if (aiChatHistory.length > 20) aiChatHistory = aiChatHistory.slice(-20);
+  }).catch(function() {
+    document.getElementById('aiTyping').remove();
+    container.innerHTML += '<div style="color:#999;font-size:13px;">AI暂时不可用，请稍后再试</div>';
+  });
+}
+
+// 详情页食材替换按钮
+function showSubstitute(ingredient) {
+  fetch(BASE + '/ai/substitute', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ingredient: ingredient})
+  }).then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.data && d.data.substitute) {
+      showToast('🔄 ' + d.data.substitute, 3000);
+    }
+  }).catch(function() {});
 }
 
 // ========== Profile ==========
