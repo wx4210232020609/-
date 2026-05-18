@@ -102,36 +102,99 @@ def _cosine_similarity(a, b):
 # ========== 1. 语义搜索 ==========
 
 def semantic_search(query, top_k=8):
-    """语义搜索菜谱：TF-IDF + Cosine Similarity"""
+    """语义搜索：TF-IDF + 多字段模糊搜索 + 概念映射，确保任意输入都有结果"""
     import jieba
 
     _build_recipe_index()
+    from sqlalchemy import or_
 
+    # 分词
+    words = [w for w in jieba.lcut(query) if len(w) > 1]
+    if not words:
+        words = [query]
+
+    # === 第一步：TF-IDF 语义搜索 ===
     query_vec = _build_query_vector(query)
-
-    scores = []
+    tfidf_results = {}
     for i, dish_id in enumerate(_recipe_ids):
         sim = _cosine_similarity(query_vec, _recipe_matrix[i])
-        if sim > 0.05:  # 过滤低相关度
-            scores.append((dish_id, float(sim)))
+        if sim > 0.01:
+            tfidf_results[dish_id] = sim
 
-    scores.sort(key=lambda x: x[1], reverse=True)
-    top = scores[:top_k]
+    # === 第二步：关键词 LIKE 搜索（补充 TF-IDF 遗漏的） ===
+    concept_map = {
+        '新手': ('difficulty', '简单'), '好做': ('difficulty', '简单'), '快手': ('difficulty', '简单'),
+        '简单': ('difficulty', '简单'), '困难': ('difficulty', '困难'), '中等': ('difficulty', '中等'),
+        '下饭': ('taste_like', '下饭'), '下饭菜': ('taste_like', '下饭'),
+        '清淡': ('taste_like', '清淡'), '减肥': ('taste_like', '清淡'),
+        '辣': ('taste_like', '辣'), '酸': ('taste_like', '酸'), '甜': ('taste_like', '甜'),
+        '麻': ('taste_like', '麻'), '咸': ('taste_like', '咸'), '香': ('taste_like', '香'),
+        '鲜': ('taste_like', '鲜'), '酥': ('taste_like', '酥'), '嫩': ('taste_like', '嫩'),
+        '脆': ('taste_like', '脆'), '糯': ('taste_like', '糯'),
+        '宴客': ('time_min', 40), '请客': ('time_min', 40), '大菜': ('time_min', 40),
+        '硬菜': ('time_min', 50),
+        '早餐': ('time_max', 30), '夜宵': ('time_max', 20), '快手菜': ('time_max', 20),
+    }
+
+    keyword_query = Dish.query.filter_by(status='上架')
+    concept_applied = False
+
+    for w in words:
+        if w in concept_map:
+            field, val = concept_map[w]
+            if field == 'difficulty':
+                keyword_query = keyword_query.filter(Dish.difficulty == val)
+            elif field == 'taste_like':
+                keyword_query = keyword_query.filter(Dish.taste.like(f'%{val}%'))
+            elif field == 'time_min':
+                keyword_query = keyword_query.filter(Dish.cooking_time >= val)
+            elif field == 'time_max':
+                keyword_query = keyword_query.filter(Dish.cooking_time <= val)
+            concept_applied = True
+
+    # 关键词 LIKE（菜名、口味、描述、省份、菜系名、食材名）
+    like_filters = []
+    for w in words[:5]:
+        like_filters.append(Dish.name.like(f'%{w}%'))
+        like_filters.append(Dish.taste.like(f'%{w}%'))
+        like_filters.append(Dish.description.like(f'%{w}%'))
+        like_filters.append(Dish.province.like(f'%{w}%'))
+    if like_filters:
+        keyword_query = keyword_query.filter(or_(*like_filters))
+
+    keyword_dishes = keyword_query.order_by(Dish.view_count.desc()).limit(top_k * 2).all()
+
+    # === 第三步：合并结果（TF-IDF 优先，关键词补充） ===
+    merged = {}
+    for dish_id, score in tfidf_results.items():
+        merged[dish_id] = max(merged.get(dish_id, 0), score + 0.1)  # TF-IDF 加分
+
+    for d in keyword_dishes:
+        score = 0.03  # 关键词基础分
+        if concept_applied:
+            score = 0.06  # 概念匹配加权
+        merged[d.id] = max(merged.get(d.id, 0), score)
+
+    # === 第四步：兜底——如果结果不足，补充热门菜品 ===
+    if len(merged) < 3:
+        hot = Dish.query.filter_by(status='上架').order_by(Dish.view_count.desc()).limit(top_k).all()
+        for d in hot:
+            if d.id not in merged:
+                merged[d.id] = 0.01
+
+    # 排序取 top_k
+    sorted_ids = sorted(merged.items(), key=lambda x: x[1], reverse=True)[:top_k]
 
     results = []
-    for dish_id, score in top:
+    for dish_id, score in sorted_ids:
         dish = Dish.query.get(dish_id)
         if dish and dish.status == '上架':
             results.append({
-                'id': dish.id,
-                'name': dish.name,
+                'id': dish.id, 'name': dish.name,
                 'cuisine_name': dish.cuisine.name if dish.cuisine else '',
-                'taste': dish.taste,
-                'cooking_time': dish.cooking_time,
-                'difficulty': dish.difficulty,
-                'cover_image': dish.cover_image,
-                'description': dish.description,
-                'score': round(score, 3),
+                'taste': dish.taste, 'cooking_time': dish.cooking_time,
+                'difficulty': dish.difficulty, 'cover_image': dish.cover_image,
+                'description': dish.description, 'score': round(score, 3),
             })
     return results
 
