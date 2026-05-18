@@ -1,13 +1,35 @@
 __pycache__/
 *.pyc
-.superpowers/
-.claude/
-.env
 *.pyo
 .DS_Store
-cert.pem
-key.pem
-cloudflared*.exe
+.env
+
+# IDE
+.superpowers/
+.claude/
+.vscode/
+.idea/
+
+# SSL 密钥 - 绝对不能提交
+tools/cert.pem
+tools/key.pem
+*.pem
+
+# 运行时文件
+tools/tunnel.log
+tools/tunnel_url.txt
 tunnel.log
 tunnel_url.txt
+*.log
+
+# 二进制工具
+tools/cloudflared*.exe
+
+# 上传文件
 static/uploads/
+
+# 小程序
+miniprogram/project.private.config.json
+
+# 部署
+deploy.sh

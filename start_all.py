@@ -5,7 +5,7 @@
 import subprocess, time, os, re, sys
 
 DIR = os.path.dirname(os.path.abspath(__file__))
-URL_FILE = os.path.join(DIR, 'tunnel_url.txt')
+URL_FILE = os.path.join(DIR, 'tools', 'tunnel_url.txt')
 
 
 def run_server(script, desc):
@@ -22,7 +22,7 @@ def run_server(script, desc):
 
 def run_tunnel():
     """启动 cloudflared 隧道，返回 URL"""
-    cloudflared = os.path.join(DIR, 'cloudflared.exe')
+    cloudflared = os.path.join(DIR, 'tools', 'cloudflared.exe')
     proc = subprocess.Popen(
         [cloudflared, 'tunnel', '--url', 'http://localhost:5001'],
         cwd=DIR,
