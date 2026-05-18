@@ -102,59 +102,29 @@ def _cosine_similarity(a, b):
 # ========== 1. 语义搜索 ==========
 
 def semantic_search(query, top_k=8):
-    """语义搜索：TF-IDF + 多字段模糊搜索 + 概念映射，确保任意输入都有结果"""
+    """混合语义搜索：TF-IDF + 全字段关键词 + 智能打分 + 热门兜底"""
     import jieba
-
     _build_recipe_index()
-    from sqlalchemy import or_
+    from sqlalchemy import or_, and_
 
-    # 分词
-    words = [w for w in jieba.lcut(query) if len(w) > 1]
+    # 分词（单字 + 多字词都保留，最大化匹配）
+    all_words = list(jieba.lcut(query))
+    words = [w for w in all_words if len(w) >= 1]  # 保留单字
     if not words:
         words = [query]
 
-    # === 第一步：TF-IDF 语义搜索 ===
+    # === TF-IDF 语义搜索 ===
     query_vec = _build_query_vector(query)
-    tfidf_results = {}
+    tfidf_map = {}
     for i, dish_id in enumerate(_recipe_ids):
         sim = _cosine_similarity(query_vec, _recipe_matrix[i])
-        if sim > 0.01:
-            tfidf_results[dish_id] = sim
+        if sim > 0.005:
+            tfidf_map[dish_id] = sim
 
-    # === 第二步：关键词 LIKE 搜索（补充 TF-IDF 遗漏的） ===
-    concept_map = {
-        '新手': ('difficulty', '简单'), '好做': ('difficulty', '简单'), '快手': ('difficulty', '简单'),
-        '简单': ('difficulty', '简单'), '困难': ('difficulty', '困难'), '中等': ('difficulty', '中等'),
-        '下饭': ('taste_like', '下饭'), '下饭菜': ('taste_like', '下饭'),
-        '清淡': ('taste_like', '清淡'), '减肥': ('taste_like', '清淡'),
-        '辣': ('taste_like', '辣'), '酸': ('taste_like', '酸'), '甜': ('taste_like', '甜'),
-        '麻': ('taste_like', '麻'), '咸': ('taste_like', '咸'), '香': ('taste_like', '香'),
-        '鲜': ('taste_like', '鲜'), '酥': ('taste_like', '酥'), '嫩': ('taste_like', '嫩'),
-        '脆': ('taste_like', '脆'), '糯': ('taste_like', '糯'),
-        '宴客': ('time_min', 40), '请客': ('time_min', 40), '大菜': ('time_min', 40),
-        '硬菜': ('time_min', 50),
-        '早餐': ('time_max', 30), '夜宵': ('time_max', 20), '快手菜': ('time_max', 20),
-    }
-
+    # === 全字段关键词搜索（菜名/口味/描述/省份/菜系/食材） ===
     keyword_query = Dish.query.filter_by(status='上架')
-    concept_applied = False
-
-    for w in words:
-        if w in concept_map:
-            field, val = concept_map[w]
-            if field == 'difficulty':
-                keyword_query = keyword_query.filter(Dish.difficulty == val)
-            elif field == 'taste_like':
-                keyword_query = keyword_query.filter(Dish.taste.like(f'%{val}%'))
-            elif field == 'time_min':
-                keyword_query = keyword_query.filter(Dish.cooking_time >= val)
-            elif field == 'time_max':
-                keyword_query = keyword_query.filter(Dish.cooking_time <= val)
-            concept_applied = True
-
-    # 关键词 LIKE（菜名、口味、描述、省份、菜系名、食材名）
     like_filters = []
-    for w in words[:5]:
+    for w in words[:8]:  # 最多8个词
         like_filters.append(Dish.name.like(f'%{w}%'))
         like_filters.append(Dish.taste.like(f'%{w}%'))
         like_filters.append(Dish.description.like(f'%{w}%'))
@@ -162,25 +132,68 @@ def semantic_search(query, top_k=8):
     if like_filters:
         keyword_query = keyword_query.filter(or_(*like_filters))
 
-    keyword_dishes = keyword_query.order_by(Dish.view_count.desc()).limit(top_k * 2).all()
+    # 也按难度匹配（如果查询中包含难度词）
+    diff_map = {'简单': '简单', '中等': '中等', '困难': '困难', '容易': '简单', '好做': '简单', '快手': '简单', '难': '困难'}
+    diff_filter = None
+    for w in words:
+        if w in diff_map:
+            diff_filter = diff_map[w]
+            break
 
-    # === 第三步：合并结果（TF-IDF 优先，关键词补充） ===
+    if diff_filter:
+        keyword_query = keyword_query.filter(Dish.difficulty == diff_filter)
+
+    keyword_dishes = keyword_query.order_by(Dish.view_count.desc()).limit(top_k * 3).all()
+
+    # === 智能打分合并 ===
     merged = {}
-    for dish_id, score in tfidf_results.items():
-        merged[dish_id] = max(merged.get(dish_id, 0), score + 0.1)  # TF-IDF 加分
 
+    # TF-IDF 结果（权重高）
+    for dish_id, sim in tfidf_map.items():
+        merged[dish_id] = sim + 0.15  # TF-IDF 语义匹配加权
+
+    # 关键词结果（按匹配程度打分）
     for d in keyword_dishes:
-        score = 0.03  # 关键词基础分
-        if concept_applied:
-            score = 0.06  # 概念匹配加权
+        score = 0.02  # 基础匹配分
+        text = (d.name + d.taste + d.description + d.province).lower()
+        q_lower = query.lower()
+        # 全词匹配加分
+        if query in text:
+            score += 0.20
+        # 菜名匹配加分
+        if query in d.name:
+            score += 0.30
+        # 分词匹配累计加分
+        matched = sum(1 for w in words if w in text)
+        score += matched * 0.04
+        # 难度匹配加分
+        if diff_filter and d.difficulty == diff_filter:
+            score += 0.10
+        # 口味直接匹配加分
+        for w in words:
+            if w in d.taste:
+                score += 0.08
         merged[d.id] = max(merged.get(d.id, 0), score)
 
-    # === 第四步：兜底——如果结果不足，补充热门菜品 ===
+    # 如果关键词也没匹配到，尝试单字匹配（最激进的搜索）
+    if len(merged) == 0:
+        for ch in query:
+            if len(ch.strip()) < 1:
+                continue
+            dishes = Dish.query.filter_by(status='上架').filter(
+                or_(Dish.name.like(f'%{ch}%'), Dish.taste.like(f'%{ch}%'))
+            ).order_by(Dish.view_count.desc()).limit(top_k).all()
+            for d in dishes:
+                merged[d.id] = max(merged.get(d.id, 0), 0.01)
+
+    # === 热门兜底 ===
     if len(merged) < 3:
-        hot = Dish.query.filter_by(status='上架').order_by(Dish.view_count.desc()).limit(top_k).all()
+        hot = Dish.query.filter_by(status='上架').order_by(
+            Dish.view_count.desc()
+        ).limit(top_k).all()
         for d in hot:
             if d.id not in merged:
-                merged[d.id] = 0.01
+                merged[d.id] = 0.005
 
     # 排序取 top_k
     sorted_ids = sorted(merged.items(), key=lambda x: x[1], reverse=True)[:top_k]
