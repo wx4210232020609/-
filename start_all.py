@@ -51,6 +51,14 @@ def main():
     time.sleep(2)
     print('后端服务已启动')
 
+    # 2. 启动定时菜谱采集（后台每小时检查一次）
+    print('启动菜谱自动采集...')
+    fetch_proc = subprocess.Popen(
+        [sys.executable, 'tools/auto_fetch.py', '--loop', '--interval', '3600'],
+        cwd=DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    print(f'  采集服务 PID={fetch_proc.pid}（每小时检查新菜谱）')
+
     # 2. 启动隧道（自动重连）
     current_url = None
     if os.path.exists(URL_FILE):

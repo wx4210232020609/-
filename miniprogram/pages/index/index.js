@@ -12,6 +12,13 @@ Page({
     this.loadData();
   },
 
+  onShow() {
+    // 每次切换到首页时刷新推荐数据
+    if (this.data.cuisines.length > 0) {
+      api.get('/dishes/recommend').then(data => this.setData({ recommends: data })).catch(() => {});
+    }
+  },
+
   onPullDownRefresh() {
     this.loadData().finally(() => wx.stopPullDownRefresh());
   },

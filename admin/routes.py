@@ -132,6 +132,63 @@ def refresh_recommend():
     return redirect(url_for('admin.dashboard', msg=f'已刷新推荐！随机选取了 {count} 道菜作为今日推荐'))
 
 
+@admin_bp.route('/import-recipes', methods=['GET', 'POST'])
+@admin_login_required
+def import_recipes():
+    """批量导入菜谱"""
+    import json
+    result = None
+    if request.method == 'POST':
+        json_text = request.form.get('recipes_json', '')
+        try:
+            recipes = json.loads(json_text)
+            if not isinstance(recipes, list):
+                recipes = [recipes]
+            added, skipped = 0, 0
+            for item in recipes:
+                cuisine_name = item.get('cuisine', '')
+                dish_data = item.get('dish', item)
+                cuisine = Cuisine.query.filter_by(name=cuisine_name).first()
+                if not cuisine:
+                    cuisine = Cuisine.query.first()  # fallback
+                if not cuisine:
+                    skipped += 1
+                    continue
+                existing = Dish.query.filter_by(name=dish_data['name'], cuisine_id=cuisine.id).first()
+                if existing:
+                    skipped += 1
+                    continue
+                dish = Dish(
+                    name=dish_data['name'], cuisine_id=cuisine.id,
+                    province=cuisine.province,
+                    cooking_time=dish_data.get('cooking_time', 30),
+                    difficulty=dish_data.get('difficulty', '中等'),
+                    taste=dish_data.get('taste', ''),
+                    description=dish_data.get('description', ''),
+                    tips=dish_data.get('tips', ''),
+                    cover_image=dish_data.get('cover_image', ''),
+                    status='上架'
+                )
+                db.session.add(dish)
+                db.session.flush()
+                for i, ing in enumerate(dish_data.get('ingredients', [])):
+                    db.session.add(Ingredient(
+                        dish_id=dish.id, name=ing[0], amount=ing[1],
+                        type=ing[2] if len(ing) > 2 else '主料', sort_order=i
+                    ))
+                for i, step in enumerate(dish_data.get('steps', [])):
+                    db.session.add(Step(dish_id=dish.id, step_number=i+1, content=step))
+                added += 1
+            db.session.commit()
+            result = f'成功导入 {added} 道菜谱，跳过 {skipped} 道（重复或无菜系）'
+        except json.JSONDecodeError as e:
+            result = f'JSON 格式错误: {e}'
+        except Exception as e:
+            result = f'导入失败: {e}'
+
+    return render_template('import_recipes.html', result=result)
+
+
 @admin_bp.route('/users')
 @admin_login_required
 def users():

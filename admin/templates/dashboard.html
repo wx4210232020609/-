@@ -36,8 +36,23 @@
             </button>
         </form>
     </div>
+</div>
+
+<div class="card" style="margin-top:16px;background:linear-gradient(135deg,#FFF5F0,#FFE8D6);border:2px solid #FF6B35;">
+    <div style="font-size:18px;font-weight:600;margin-bottom:8px;">🚀 快捷操作</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="{{ url_for('admin.import_recipes') }}" class="btn btn-primary" style="font-size:15px;padding:10px 24px;">
+            📥 批量导入菜谱
+        </a>
+        <a href="{{ url_for('admin.ingredient_library') }}" class="btn" style="background:#fff;color:#FF6B35;border:2px solid #FF6B35;font-size:15px;padding:10px 24px;">
+            🥬 食材库管理
+        </a>
+        <a href="{{ url_for('admin.users') }}" class="btn" style="background:#fff;color:#FF6B35;border:2px solid #FF6B35;font-size:15px;padding:10px 24px;">
+            👥 用户管理
+        </a>
+    </div>
     <div style="margin-top:12px;color:#999;font-size:12px;">
-        点击后随机抽取 8 道上架菜谱作为今日推荐，小程序首页"今日推荐"专区将展示这些菜品
+        支持 JSON 批量导入菜谱数据，也可运行 python tools/auto_fetch.py --loop 开启自动定时采集
     </div>
 </div>
 {% endblock %}

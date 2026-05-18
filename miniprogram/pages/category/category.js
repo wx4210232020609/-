@@ -14,6 +14,14 @@ Page({
     filterLabel: ''
   },
 
+  onShow() {
+    // 每次切换到分类页时刷新菜品数据
+    if (this.data.cuisines.length > 0) {
+      this.setData({ page: 1, dishes: [], noMore: false });
+      this.loadDishes();
+    }
+  },
+
   onLoad(options) {
     const app = getApp();
     let categoryFilter = null;

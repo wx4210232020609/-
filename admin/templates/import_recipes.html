@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}批量导入菜谱 - 管理后台{% endblock %}
+{% block content %}
+<h2>批量导入菜谱</h2>
+
+<div class="card" style="margin-top:16px;">
+    <p style="color:#666;margin-bottom:12px;">粘贴 JSON 格式的菜谱数据，每条包含菜系和菜谱信息。</p>
+
+    {% if result %}
+    <div class="flash-msg {{ 'flash-error' if '失败' in result or '错误' in result else 'flash-success' }}" style="margin-bottom:12px;">
+        {{ result }}
+    </div>
+    {% endif %}
+
+    <form method="post">
+        <textarea name="recipes_json" placeholder="[&#10;  {&#10;    &quot;cuisine&quot;: &quot;川菜&quot;,&#10;    &quot;dish&quot;: {&#10;      &quot;name&quot;: &quot;菜名&quot;,&#10;      &quot;cooking_time&quot;: 30,&#10;      &quot;difficulty&quot;: &quot;中等&quot;,&#10;      &quot;taste&quot;: &quot;麻辣&quot;,&#10;      &quot;description&quot;: &quot;简介&quot;,&#10;      &quot;tips&quot;: &quot;贴士&quot;,&#10;      &quot;ingredients&quot;: [&#10;        [&quot;食材名&quot;, &quot;用量&quot;, &quot;主料/辅料/调料&quot;],&#10;        [&quot;食材名&quot;, &quot;用量&quot;, &quot;辅料&quot;]&#10;      ],&#10;      &quot;steps&quot;: [&#10;        &quot;步骤一：...&quot;,&#10;        &quot;步骤二：...&quot;&#10;      ]&#10;    }&#10;  }&#10;]"
+                  style="width:100%;height:400px;font-family:monospace;font-size:13px;padding:12px;border:2px solid #FF6B35;border-radius:8px;">[]</textarea>
+        <button type="submit" class="btn btn-primary" style="margin-top:12px;font-size:16px;padding:10px 32px;">
+            🚀 开始导入
+        </button>
+    </form>
+</div>
+
+<div class="card" style="margin-top:12px;">
+    <h3 style="margin-bottom:8px;">格式说明</h3>
+    <pre style="background:#f5f5f5;padding:12px;border-radius:8px;font-size:13px;overflow-x:auto;">[
+  {
+    "cuisine": "川菜",
+    "dish": {
+      "name": "水煮牛肉",
+      "cooking_time": 35,
+      "difficulty": "中等",
+      "taste": "麻辣鲜香",
+      "description": "川菜经典",
+      "tips": "牛肉要逆纹切",
+      "ingredients": [
+        ["牛里脊", "300g", "主料"],
+        ["豆芽", "200g", "辅料"],
+        ["干辣椒", "20个", "调料"]
+      ],
+      "steps": [
+        "牛肉切薄片腌制",
+        "豆芽焯水垫底",
+        "牛肉滑入沸水烫熟"
+      ]
+    }
+  }
+]</pre>
+</div>
+{% endblock %}
