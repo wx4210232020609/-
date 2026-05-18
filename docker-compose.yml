@@ -20,6 +20,19 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
     build: .
     restart: always
@@ -27,12 +40,15 @@ services:
       - "5000:5000"
     environment:
       - DATABASE_URL=mysql+pymysql://root:${DB_ROOT_PASSWORD:-recipe123}@db:3306/recipe_app?charset=utf8mb4
+      - REDIS_URL=redis://redis:6379/0
       - SECRET_KEY=${SECRET_KEY:-change-me-to-random-string}
       - JWT_SECRET=${JWT_SECRET:-change-me-to-another-string}
       - WECHAT_APPID=${WECHAT_APPID:-your-appid}
       - WECHAT_SECRET=${WECHAT_SECRET:-your-secret}
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     volumes:
       - uploads:/app/static/uploads
@@ -48,5 +64,6 @@ services:
 
 volumes:
   mysql_data:
+  redis_data:
   uploads:
   logs:

@@ -1,15 +1,19 @@
 from flask import jsonify, request
 from api import api_bp
 from models.cuisine import Cuisine
+from services.cache import cache_get, cache_set
 
 
 @api_bp.route('/cuisines', methods=['GET'])
 def get_cuisines():
-    cuisines = Cuisine.query.order_by(Cuisine.sort_order).all()
-    return jsonify({
-        'code': 200,
-        'data': [c.to_dict() for c in cuisines]
-    })
+    """菜系列表（Redis 缓存 10 分钟）"""
+    cache_key = 'api:cuisines:list'
+    data = cache_get(cache_key)
+    if data is None:
+        cuisines = Cuisine.query.order_by(Cuisine.sort_order).all()
+        data = [c.to_dict() for c in cuisines]
+        cache_set(cache_key, data, ttl=600)
+    return jsonify({'code': 200, 'data': data})
 
 
 @api_bp.route('/cuisines/<int:cuisine_id>', methods=['GET'])

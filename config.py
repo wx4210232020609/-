@@ -29,6 +29,10 @@ class Config:
         'max_overflow': 20,
     }
 
+    # Redis 缓存
+    REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+    CACHE_DEFAULT_TTL = int(os.environ.get('CACHE_TTL', '300'))  # 默认5分钟
+
     # 微信小程序
     WECHAT_APPID = os.environ.get('WECHAT_APPID', 'your-appid')
     WECHAT_SECRET = os.environ.get('WECHAT_SECRET', 'your-secret')

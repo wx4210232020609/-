@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from flask import jsonify, request, g
 from api import api_bp
 from api.auth_utils import optional_login, login_required
@@ -7,10 +6,8 @@ from models import db
 from services.dish_service import (
     get_dish_list, get_dish_detail, get_recommend_dishes, get_hot_dishes
 )
+from services.cache import cache_get, cache_set, cache_delete, is_liked, mark_liked
 from sqlalchemy import text
-
-_like_cache = {}  # {(user_id, dish_id): timestamp}
-_like_cache_limit = 10000
 
 
 @api_bp.route('/dishes', methods=['GET'])
@@ -31,7 +28,12 @@ def recommend_dishes():
 
 @api_bp.route('/dishes/hot', methods=['GET'])
 def hot_dishes():
-    data = get_hot_dishes()
+    """热门菜品（Redis 缓存 5 分钟）"""
+    cache_key = 'api:dishes:hot'
+    data = cache_get(cache_key)
+    if data is None:
+        data = get_hot_dishes()
+        cache_set(cache_key, data, ttl=300)
     return jsonify({'code': 200, 'data': data})
 
 
@@ -51,27 +53,20 @@ def like_dish(dish_id):
     if not dish or dish.status != '上架':
         return jsonify({'code': 404, 'msg': '菜谱不存在'}), 404
 
-    key = (g.current_user.id, dish_id)
-    now = datetime.now(timezone.utc)
-    if key in _like_cache:
-        elapsed = (now - _like_cache[key]).total_seconds()
-        if elapsed < 60:
-            return jsonify({'code': 200, 'data': {'like_count': dish.like_count}, 'msg': '已点赞'})
+    # Redis 去重：60秒内同一用户重复点赞拦截
+    if is_liked(g.current_user.id, dish_id):
+        return jsonify({'code': 200, 'data': {'like_count': dish.like_count}, 'msg': '已点赞'})
 
-    # 原子更新 like_count，避免竞态条件
+    # 原子更新 like_count
     db.session.execute(
         text('UPDATE dishes SET like_count = like_count + 1 WHERE id = :id'),
         {'id': dish_id}
     )
-    _like_cache[key] = now
-
-    # 限制缓存大小，防止内存泄漏
-    if len(_like_cache) > _like_cache_limit:
-        oldest = sorted(_like_cache.items(), key=lambda x: x[1])[:1000]
-        for k in [k for k, _ in oldest]:
-            del _like_cache[k]
-
+    mark_liked(g.current_user.id, dish_id, ttl=60)
     db.session.commit()
-    # 刷新以获取最新值
     db.session.refresh(dish)
+
+    # 清除热门缓存让下次请求重新计算
+    cache_delete('api:dishes:hot*')
+
     return jsonify({'code': 200, 'data': {'like_count': dish.like_count}, 'msg': '点赞成功'})

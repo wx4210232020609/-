@@ -68,9 +68,15 @@ def search():
 
 @api_bp.route('/search/hot-tags', methods=['GET'])
 def hot_search_tags():
+    """热门搜索标签（Redis 缓存 10 分钟）"""
+    from services.cache import cache_get, cache_set
+    cache_key = 'api:search:hot-tags'
+    data = cache_get(cache_key)
+    if data is not None:
+        return jsonify({'code': 200, 'data': data})
+
     from models.dish import Dish
     from models.cuisine import Cuisine
-
     tags = [
         {'name': '全国名菜', 'type': 'all'},
         {'name': '家乡特色菜', 'type': 'all'},
@@ -85,4 +91,5 @@ def hot_search_tags():
         if d.cuisine:
             tags.append({'name': d.cuisine.name, 'type': 'cuisine'})
 
+    cache_set(cache_key, tags, ttl=600)
     return jsonify({'code': 200, 'data': tags})
