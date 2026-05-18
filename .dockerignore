@@ -1,0 +1,35 @@
+__pycache__
+*.pyc
+*.pyo
+.git
+.gitignore
+.env
+.venv
+.claude
+.superpowers
+.vscode
+.idea
+
+# SSL
+*.pem
+
+# 运行时
+logs/
+tunnel.log
+tunnel_url.txt
+
+# 上传文件
+static/uploads/*
+
+# 工具
+tools/cloudflared*.exe
+
+# 小程序
+miniprogram/
+
+# 文档
+README.md
+
+# 测试
+.pytest_cache
+tests/

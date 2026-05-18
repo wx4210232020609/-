@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-recipe123}
+      MYSQL_DATABASE: recipe_app
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=mysql+pymysql://root:${DB_ROOT_PASSWORD:-recipe123}@db:3306/recipe_app?charset=utf8mb4
+      - SECRET_KEY=${SECRET_KEY:-change-me-to-random-string}
+      - JWT_SECRET=${JWT_SECRET:-change-me-to-another-string}
+      - WECHAT_APPID=${WECHAT_APPID:-your-appid}
+      - WECHAT_SECRET=${WECHAT_SECRET:-your-secret}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/static/uploads
+      - logs:/app/logs
+
+  # 可选：公网隧道
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: always
+    command: tunnel --url http://app:5000
+    depends_on:
+      - app
+
+volumes:
+  mysql_data:
+  uploads:
+  logs:
