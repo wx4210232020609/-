@@ -1,6 +1,8 @@
 from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
 
 db = SQLAlchemy()
+migrate = Migrate()
 
 from models.cuisine import Cuisine
 from models.dish import Dish
@@ -15,6 +17,7 @@ from models.admin_user import AdminUser
 
 def init_app(app):
     db.init_app(app)
+    migrate.init_app(app, db)
     try:
         with app.app_context():
             db.create_all()
