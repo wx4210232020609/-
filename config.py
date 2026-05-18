@@ -33,8 +33,8 @@ class Config:
     REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
     CACHE_DEFAULT_TTL = int(os.environ.get('CACHE_TTL', '300'))  # 默认5分钟
 
-    # AI 服务
-    ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
+    # AI 服务（Kimi API - 免费注册 https://platform.moonshot.cn）
+    KIMI_API_KEY = os.environ.get('KIMI_API_KEY', '')
 
     # 微信小程序
     WECHAT_APPID = os.environ.get('WECHAT_APPID', 'your-appid')
