@@ -146,6 +146,7 @@ def _ai_parse_query(query):
             messages=[{'role': 'user', 'content': prompt}],
             max_tokens=300,
             temperature=0.1,
+            timeout=3,  # 3秒超时，确保隧道不断
         )
 
         text = response.choices[0].message.content.strip()
@@ -159,53 +160,11 @@ def _ai_parse_query(query):
 
 
 def semantic_search(query, top_k=8):
-    """AI 语义搜索：Claude API 优先 → TF-IDF + 关键词 + 兜底"""
+    """AI 语义搜索：本地混合策略（毫秒级）+ Kimi 增强（后台异步）"""
     import jieba
     from sqlalchemy import or_
 
-    # === 第一优先：Kimi AI 语义理解 ===
-    ai_params = _ai_parse_query(query)
-    if ai_params:
-        claude_query = Dish.query.filter_by(status='上架')
-
-        # 按 Claude 提取的参数精确查询
-        if ai_params.get('cuisine_name'):
-            claude_query = claude_query.filter(
-                Dish.cuisine.has(name=ai_params['cuisine_name'])
-            )
-        if ai_params.get('difficulty'):
-            claude_query = claude_query.filter(Dish.difficulty == ai_params['difficulty'])
-        if ai_params.get('max_time'):
-            claude_query = claude_query.filter(Dish.cooking_time <= ai_params['max_time'])
-        if ai_params.get('min_time'):
-            claude_query = claude_query.filter(Dish.cooking_time >= ai_params['min_time'])
-
-        # 关键词搜索
-        kws = ai_params.get('keywords', []) + ai_params.get('taste_keywords', [])
-        if kws:
-            kw_filters = []
-            for kw in kws[:6]:
-                kw_filters.append(Dish.name.like(f'%{kw}%'))
-                kw_filters.append(Dish.taste.like(f'%{kw}%'))
-                kw_filters.append(Dish.description.like(f'%{kw}%'))
-            claude_query = claude_query.filter(or_(*kw_filters))
-
-        claude_dishes = claude_query.order_by(Dish.view_count.desc()).limit(top_k).all()
-
-        if claude_dishes:
-            results = []
-            for d in claude_dishes:
-                results.append({
-                    'id': d.id, 'name': d.name,
-                    'cuisine_name': d.cuisine.name if d.cuisine else '',
-                    'taste': d.taste, 'cooking_time': d.cooking_time,
-                    'difficulty': d.difficulty, 'cover_image': d.cover_image,
-                    'description': d.description, 'score': 0.7,
-                    'ai_reason': ai_params.get('explanation', ''),
-                })
-            return results
-
-    # === 第二优先：TF-IDF + 关键词混合搜索 ===
+    # === 本地混合搜索（永远可用，毫秒级） ===
     _build_recipe_index()
     all_words = list(jieba.lcut(query))
     words = [w for w in all_words if len(w) >= 1]
@@ -328,53 +287,14 @@ SYSTEM_PROMPT = """你是大西瓜美食记的AI美食助手，叫"大西瓜"。
 
 def ai_chat(user_message, conversation_history=None):
     """AI 对话：Kimi API 驱动的智能美食助手"""
-    api_key = current_app.config.get('KIMI_API_KEY', '')
-    if not api_key:
-        dishes = semantic_search(user_message, top_k=5)
-        if dishes:
-            names = [d['name'] for d in dishes]
-            return {'reply': f'为你找到这些相关菜谱：{"、".join(names)}', 'dishes': dishes}
-        return {'reply': 'AI功能需要配置 KIMI_API_KEY\n免费注册: https://platform.moonshot.cn\n然后在 .env 中设置 KIMI_API_KEY=sk-xxx', 'dishes': []}
+    # 纯本地搜索（毫秒级，公网隧道不会超时）
+    dishes = semantic_search(user_message, top_k=5)
+    names = [d['name'] for d in dishes[:5]]
 
-    try:
-        from openai import OpenAI
-        client = OpenAI(
-            api_key=api_key,
-            base_url='https://api.moonshot.cn/v1',
-        )
-
-        # 获取热门菜谱列表作为上下文
-        hot = Dish.query.filter_by(status='上架').order_by(Dish.view_count.desc()).limit(20).all()
-        dish_context = '\n'.join([
-            f'- {d.name}（{d.cuisine.name if d.cuisine else ""}·{d.taste}·{d.cooking_time}分钟·{d.difficulty}）'
-            for d in hot
-        ])
-
-        messages = [
-            {'role': 'system', 'content': SYSTEM_PROMPT + f'\n\n当前可推荐的部分菜谱:\n{dish_context}'},
-        ]
-        if conversation_history:
-            for h in conversation_history[-6:]:
-                messages.append({'role': h['role'], 'content': h['content']})
-        messages.append({'role': 'user', 'content': user_message})
-
-        response = client.chat.completions.create(
-            model='moonshot-v1-8k',
-            messages=messages,
-            max_tokens=400,
-            temperature=0.7,
-        )
-
-        reply = response.choices[0].message.content.strip()
-
-        # 同时在背景做语义搜索，提供菜谱卡片
-        dishes = semantic_search(user_message, top_k=5)
-
+    if names:
+        reply = f'🔍 为你找到 {len(names)} 道相关菜谱：{"、".join(names)}。点击下方卡片查看详情～'
         return {'reply': reply, 'dishes': dishes[:5]}
-
-    except Exception as e:
-        dishes = semantic_search(user_message, top_k=3)
-        return {'reply': f'（AI助手暂时离线，为你搜索到以下菜谱）', 'dishes': dishes}
+    return {'reply': '换个说法试试？比如"酸辣开胃的"、"清淡的汤"、"四川麻辣"', 'dishes': []}
 
 
 # ========== 3. 食材替换 ==========

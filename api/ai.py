@@ -17,20 +17,22 @@ def ai_semantic_search():
     return jsonify({'code': 200, 'data': {'query': q, 'results': results}})
 
 
-@api_bp.route('/ai/chat', methods=['POST'])
+@api_bp.route('/ai/chat', methods=['GET', 'POST'])
 def ai_chat_endpoint():
-    """AI 对话推荐
-    POST /api/v1/ai/chat
-    Body: {"message": "想吃酸酸辣辣的开胃菜", "history": []}
-    """
-    data = request.get_json() or {}
-    message = data.get('message', '').strip()
-    history = data.get('history', [])
+    """AI 对话推荐（GET + POST 双支持，隧道兼容）"""
+    if request.method == 'GET':
+        message = request.args.get('q', '').strip()
+        if not message:
+            return jsonify({'code': 400, 'msg': '请输入消息'}), 400
+        result = ai_chat(message)
+    else:
+        data = request.get_json() or {}
+        message = data.get('message', '').strip()
+        history = data.get('history', [])
+        if not message:
+            return jsonify({'code': 400, 'msg': '请输入消息'}), 400
+        result = ai_chat(message, history)
 
-    if not message:
-        return jsonify({'code': 400, 'msg': '请输入消息'}), 400
-
-    result = ai_chat(message, history)
     return jsonify({'code': 200, 'data': result})
 
 

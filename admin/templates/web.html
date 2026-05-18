@@ -722,11 +722,9 @@ function sendAIMessage() {
   container.innerHTML += '<div id="aiTyping" style="color:#999;font-size:13px;padding:4px 0;">🤖 思考中...</div>';
   container.scrollTop = container.scrollHeight;
 
-  fetch(BASE + '/ai/chat', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({message: msg, history: aiChatHistory})
-  }).then(function(r) { return r.json(); })
+  // 用 GET 避免隧道拦截 POST
+  fetch(BASE + '/ai/chat?q=' + encodeURIComponent(msg))
+  .then(function(r) { return r.json(); })
   .then(function(d) {
     document.getElementById('aiTyping').remove();
     var reply = d.data.reply || '抱歉，我没理解你的问题';
