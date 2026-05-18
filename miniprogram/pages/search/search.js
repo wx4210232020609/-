@@ -7,11 +7,13 @@ Page({
     results: [],
     searched: false,
     page: 1,
-    loading: false
+    loading: false,
+    noMore: false
   },
 
   onLoad() {
-    api.get('/search/hot-tags').then(data => this.setData({ hotTags: data }));
+    api.get('/search/hot-tags').then(data => this.setData({ hotTags: data }))
+      .catch(() => { wx.showToast({ title: '加载失败', icon: 'none' }); });
   },
 
   onInput(e) {
@@ -21,36 +23,38 @@ Page({
   onSearch() {
     const q = this.data.keyword.trim();
     if (!q) return;
-    this.setData({ page: 1, results: [], searched: true });
+    this.setData({ page: 1, results: [], searched: true, noMore: false });
     this.doSearch();
   },
 
   onTagTap(e) {
     const tag = e.currentTarget.dataset.tag;
-    this.setData({ keyword: tag.name, page: 1, results: [], searched: true });
+    this.setData({ keyword: tag.name, page: 1, results: [], searched: true, noMore: false });
     this.doSearch();
   },
 
   onReachBottom() {
-    const totalPages = Math.ceil(this.data.results.length / 10) + 1;
-    if (!this.data.loading) {
-      this.setData({ page: this.data.page + 1 });
-      this.doSearch();
-    }
+    if (this.data.noMore || this.data.loading) return;
+    this.setData({ page: this.data.page + 1 }, () => { this.doSearch(); });
   },
 
   doSearch() {
     this.setData({ loading: true });
     api.get('/search', { q: this.data.keyword.trim(), page: this.data.page, page_size: 10 })
       .then(data => {
+        const list = this.data.page === 1 ? data.list : [...this.data.results, ...data.list];
         this.setData({
-          results: this.data.page === 1 ? data.list : [...this.data.results, ...data.list],
-          loading: false
+          results: list,
+          loading: false,
+          noMore: this.data.page >= data.total_pages
         });
-      }).catch(() => this.setData({ loading: false }));
+      }).catch(() => {
+        this.setData({ loading: false, page: Math.max(1, this.data.page - 1) });
+        wx.showToast({ title: '加载失败', icon: 'none' });
+      });
   },
 
   onDishTap(e) {
-    wx.navigateTo({ url: `/pages/detail/detail?id=${e.currentTarget.dataset.id}` });
+    wx.navigateTo({ url: `/pages/detail/detail?id=${e.detail.id}` });
   }
 });

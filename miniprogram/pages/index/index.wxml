@@ -10,7 +10,7 @@
     <block wx:for="{{banners}}" wx:key="id">
       <swiper-item>
         <view class="banner-item" bindtap="onDishTap" data-id="{{item.id}}">
-          <image class="banner-img" src="{{item.cover_image}}" mode="aspectFill" lazy-load />
+          <image class="banner-img" src="{{item.cover_image}}" mode="aspectFill" lazy-load binderror="onImageError" />
           <view class="banner-info">
             <text class="banner-name">{{item.name}}</text>
             <text class="banner-tag">{{item.cuisine_name}} · {{item.difficulty}}</text>
@@ -42,15 +42,7 @@
   <view class="card">
     <text class="section-title">🍽️ 今日推荐</text>
     <view class="dish-list">
-      <view class="dish-row" wx:for="{{recommends}}" wx:key="id"
-            bindtap="onDishTap" data-id="{{item.id}}">
-        <image class="dish-thumb" src="{{item.cover_image}}" mode="aspectFill" lazy-load />
-        <view class="dish-info">
-          <text class="dish-name">{{item.name}}</text>
-          <text class="dish-meta">{{item.cuisine_name}} · ⏱ {{item.cooking_time}}分钟 · ⭐ {{item.difficulty}}</text>
-          <text class="dish-taste">{{item.taste}}</text>
-        </view>
-      </view>
+      <dish-card wx:for="{{recommends}}" wx:key="id" dish="{{item}}" bind:tap="onDishTap" />
     </view>
   </view>
 

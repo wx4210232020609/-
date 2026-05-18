@@ -5,3 +5,9 @@ __pycache__/
 .env
 *.pyo
 .DS_Store
+cert.pem
+key.pem
+cloudflared*.exe
+tunnel.log
+tunnel_url.txt
+static/uploads/

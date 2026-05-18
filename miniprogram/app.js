@@ -19,6 +19,7 @@ App({
     isLogin: false,
     token: '',
     userInfo: null,
-    baseUrl: 'http://localhost:5000/api/v1'
+    baseUrl: 'https://192.168.0.105:5000/api/v1',
+    staticBase: 'https://192.168.0.105:5000'
   }
 });

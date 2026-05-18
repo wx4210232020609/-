@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}编辑食材 - 管理后台{% endblock %}
+{% block content %}
+<h2>编辑食材</h2>
+
+{% if error %}<div class="flash-msg flash-error">{{ error }}</div>{% endif %}
+
+<div class="card" style="border:2px solid #4CAF50;">
+    <form method="post" enctype="multipart/form-data">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <div class="form-group" style="flex:1;min-width:200px;">
+                <label>食材名称</label>
+                <input type="text" name="name" value="{{ item.name }}" required style="max-width:300px;">
+            </div>
+            <div class="form-group" style="width:150px;">
+                <label>分类</label>
+                <select name="category" required>
+                    <option value="主料" {% if item.category == '主料' %}selected{% endif %}>主料</option>
+                    <option value="辅料" {% if item.category == '辅料' %}selected{% endif %}>辅料</option>
+                    <option value="调料" {% if item.category == '调料' %}selected{% endif %}>调料</option>
+                </select>
+            </div>
+            <div class="form-group" style="width:200px;">
+                <label>食材图片</label>
+                {% if item.image %}
+                <img src="{{ item.image }}" style="width:60px;height:60px;border-radius:6px;object-fit:cover;display:block;margin-bottom:6px;">
+                {% endif %}
+                <input type="file" name="image" accept="image/*" style="max-width:200px;">
+                {% if item.image %}<small style="color:#999;">留空则不替换现有图片</small>{% endif %}
+            </div>
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+            <label>简介（可选）</label>
+            <input type="text" name="description" value="{{ item.description or '' }}" placeholder="如：郫县特产、三年陈酿" style="max-width:400px;">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px;">
+            <button type="submit" class="btn btn-primary">保存修改</button>
+            <a href="{{ url_for('admin.ingredient_library') }}" class="btn" style="background:#999;color:#fff;">返回列表</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

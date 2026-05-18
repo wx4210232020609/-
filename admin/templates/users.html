@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}用户管理 - 管理后台{% endblock %}
+{% block content %}
+<h2>用户管理</h2>
+<div class="card" style="margin-top:16px;">
+    <form class="search-form" style="margin-bottom:16px;display:flex;gap:8px;">
+      <input type="text" name="search" placeholder="搜索用户昵称..." value="{{ search or '' }}" style="flex:1;max-width:300px;">
+      <button type="submit" class="btn btn-primary btn-sm">搜索</button>
+      {% if search %}<a href="{{ url_for('admin.users') }}" class="btn btn-sm">清除</a>{% endif %}
+    </form>
+    <table>
+        <thead>
+            <tr><th>ID</th><th>头像</th><th>昵称</th><th>OpenID</th><th>收藏数</th><th>浏览数</th><th>注册时间</th><th>最近登录</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            {% for item in user_stats %}
+            <tr>
+                <td>{{ item.user.id }}</td>
+                <td>
+                    {% if item.user.avatar and (item.user.avatar.startswith('/static/') or item.user.avatar.startswith('http')) %}
+                    <img src="{{ item.user.avatar }}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+                    <span style="color:#ccc;display:none;">无</span>
+                    {% else %}
+                    <span style="color:#ccc;">无</span>
+                    {% endif %}
+                </td>
+                <td>{{ item.user.nickname }}</td>
+                <td style="font-size:12px;color:#999;">{{ item.user.openid[:16] }}...</td>
+                <td>{{ item.fav_count }}</td>
+                <td>{{ item.hist_count }}</td>
+                <td style="font-size:12px;">{{ item.user.created_at.strftime('%Y-%m-%d') if item.user.created_at else '-' }}</td>
+                <td style="font-size:12px;">{{ item.user.last_login.strftime('%Y-%m-%d') if item.user.last_login else '-' }}</td>
+                <td>
+                    <a href="{{ url_for('admin.edit_user', user_id=item.user.id) }}" class="btn btn-primary btn-sm" style="margin-right:4px;">编辑</a>
+                    <form method="post" action="{{ url_for('admin.delete_user', user_id=item.user.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定删除该用户吗？相关收藏和浏览记录也会被删除。')">删除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if total_pages > 1 %}
+    <div style="margin-top:12px;text-align:center;font-size:14px;color:#666;">
+      {% if page > 1 %}<a href="?page={{ page - 1 }}{% if search %}&search={{ search }}{% endif %}" class="btn btn-sm">上一页</a>{% endif %}
+      <span style="margin:0 12px;">第 {{ page }} / {{ total_pages }} 页 (共 {{ total }} 条)</span>
+      {% if page < total_pages %}<a href="?page={{ page + 1 }}{% if search %}&search={{ search }}{% endif %}" class="btn btn-sm">下一页</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if total == 0 %}
+    <div style="text-align:center;padding:40px;color:#999;">暂无用户数据</div>
+    {% endif %}
+</div>
+{% endblock %}

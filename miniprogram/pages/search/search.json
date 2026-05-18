@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "搜索菜谱"
+  "navigationBarTitleText": "搜索菜谱",
+  "usingComponents": {
+    "dish-card": "/components/dish-card/dish-card"
+  }
 }

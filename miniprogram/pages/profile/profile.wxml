@@ -1,19 +1,41 @@
 <view class="page">
-  <!-- 用户信息区域 -->
   <view class="user-card card">
+    <!-- 已登录 -->
     <block wx:if="{{isLogin}}">
-      <image class="avatar" src="{{userInfo.avatar}}" mode="aspectFill" />
-      <text class="nickname">{{userInfo.nickname}}</text>
+      <view class="avatar-wrap" bindtap="onEditAvatar">
+        <image class="avatar" src="{{userInfo.avatar}}" mode="aspectFill" wx:if="{{userInfo.avatar}}" />
+        <view class="avatar-placeholder" wx:else>
+          <text class="avatar-emoji">🧑‍🍳</text>
+        </view>
+        <view class="avatar-badge">✎</view>
+      </view>
+      <view class="nickname-row" bindtap="onEditNickname">
+        <text class="nickname">{{userInfo.nickname}}</text>
+        <text class="edit-icon">✎</text>
+      </view>
+      <text class="account-info" wx:if="{{userInfo.username}}">账号: {{userInfo.username}}</text>
+      <text class="bind-tip" wx:if="{{!userInfo.has_wechat}}" bindtap="onBindWechat">
+        ⚡ 点击绑定微信号
+      </text>
       <button class="logout-btn" bindtap="onLogout">退出登录</button>
     </block>
+
+    <!-- 未登录 -->
     <block wx:else>
-      <image class="avatar" src="/images/default-avatar.png" mode="aspectFill" />
+      <view class="avatar-placeholder">
+        <text class="avatar-emoji">👤</text>
+      </view>
       <text class="nickname">未登录</text>
-      <button class="login-btn" bindtap="onLogin">微信授权登录</button>
+      <text class="login-hint">登录后同步收藏和浏览记录</text>
+      <button class="login-btn wechat" bindtap="onLogin" loading="{{wechatLoading}}">
+        {{wechatLoading ? '登录中...' : '微信授权登录'}}
+      </button>
+      <button class="login-btn account" bindtap="onNavLogin">
+        账号登录 / 注册
+      </button>
     </block>
   </view>
 
-  <!-- 数据统计 -->
   <view class="stats card" wx:if="{{isLogin}}">
     <view class="stat-item">
       <text class="stat-num">{{favoritesCount}}</text>
@@ -25,19 +47,31 @@
     </view>
   </view>
 
-  <!-- 功能列表 -->
   <view class="menu-list card">
     <view class="menu-item" bindtap="onNavFavorites">
       <text>❤️ 我的收藏</text>
-      <text class="arrow">></text>
+      <text class="arrow">›</text>
     </view>
     <view class="menu-item" bindtap="onNavHistory">
       <text>🕐 浏览历史</text>
-      <text class="arrow">></text>
+      <text class="arrow">›</text>
     </view>
-    <view class="menu-item">
+    <view class="menu-item" bindtap="onAbout">
       <text>📝 关于我们</text>
-      <text class="arrow">></text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+</view>
+
+<!-- 编辑昵称弹窗 -->
+<view class="modal-mask" wx:if="{{showNickModal}}" catchtap="onCloseNickModal">
+  <view class="modal-content" catchtap="noop">
+    <text class="modal-title">修改昵称</text>
+    <input class="modal-input" placeholder="输入新昵称" value="{{editNickname}}"
+           bindinput="onNickInput" maxlength="20" focus="{{showNickModal}}" />
+    <view class="modal-btns">
+      <button class="modal-btn cancel" bindtap="onCloseNickModal">取消</button>
+      <button class="modal-btn confirm" bindtap="onSaveNickname" loading="{{saving}}">保存</button>
     </view>
   </view>
 </view>

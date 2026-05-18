@@ -1,4 +1,4 @@
-from flask import jsonify
+from flask import jsonify, request
 from api import api_bp
 from models.cuisine import Cuisine
 
@@ -21,3 +21,17 @@ def get_cuisine(cuisine_id):
         'code': 200,
         'data': cuisine.to_dict()
     })
+
+
+@api_bp.route('/ingredient-library', methods=['GET'])
+def get_ingredient_library():
+    from models.ingredient_library import IngredientLibrary
+    category = request.args.get('category', '')
+    search = request.args.get('q', '')
+    q = IngredientLibrary.query
+    if category:
+        q = q.filter_by(category=category)
+    if search:
+        q = q.filter(IngredientLibrary.name.like(f'%{search}%'))
+    items = q.order_by(IngredientLibrary.category, IngredientLibrary.name).limit(50).all()
+    return jsonify({'code': 200, 'data': [item.to_dict() for item in items]})

@@ -1,0 +1,16 @@
+<view class="dish-row" bindtap="onTap">
+  <image class="dish-thumb" src="{{resolvedImage}}" mode="aspectFill" lazy-load binderror="onImageError" />
+  <view class="dish-info">
+    <text class="dish-name">{{dish.name || dish.dish.name}}</text>
+    <text class="dish-meta" wx:if="{{dish.cuisine_name || dish.dish.cuisine_name}}">{{dish.cuisine_name || dish.dish.cuisine_name}} · {{dish.province || dish.dish.province}}</text>
+    <text class="dish-meta" wx:if="{{dish.cooking_time || dish.dish.cooking_time}}">⏱ {{dish.cooking_time || dish.dish.cooking_time}}分钟 · ⭐ {{dish.difficulty || dish.dish.difficulty}}</text>
+    <text class="dish-taste" wx:if="{{dish.taste || dish.dish.taste}}">{{dish.taste || dish.dish.taste}}</text>
+  </view>
+  <view class="dish-counts" wx:if="{{showCounts}}">
+    <text>👁 {{dish.view_count || dish.dish.view_count || 0}}</text>
+    <text>❤️ {{dish.fav_count || dish.dish.fav_count || 0}}</text>
+  </view>
+  <view class="remove-btn" wx:if="{{showRemove}}" catchtap="onRemove">
+    <text>取消</text>
+  </view>
+</view>

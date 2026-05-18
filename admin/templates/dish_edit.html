@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}编辑菜谱 - 管理后台{% endblock %}
+{% block content %}
+<h2>编辑菜谱: {{ dish.name }}</h2>
+<a href="{{ url_for('admin.dishes') }}" style="color:#FF6B35;font-size:14px;">← 返回菜谱列表</a>
+{% if error %}<div class="flash-msg flash-error" style="margin-top:8px;">{{ error }}</div>{% endif %}
+
+<style>
+.ing-card label .no-img::after {
+    content: '📷';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    font-size: 28px;
+    color: #ccc;
+}
+</style>
+
+<form method="post" enctype="multipart/form-data" id="dishForm">
+
+<!-- Card 1: 基本信息 -->
+<div class="card" style="margin-top:12px;">
+    <h3 style="margin:0 0 12px 0;font-size:15px;color:#FF6B35;">📋 基本信息</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div class="form-group">
+            <label>菜品名称</label>
+            <input type="text" name="name" value="{{ dish.name }}" required>
+        </div>
+        <div class="form-group">
+            <label>所属菜系</label>
+            <select name="cuisine_id" required>
+                {% for c in cuisines %}
+                <option value="{{ c.id }}" {% if c.id == dish.cuisine_id %}selected{% endif %}>{{ c.name }} ({{ c.province }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>口味特点</label>
+            <input type="text" name="taste" value="{{ dish.taste }}" placeholder="如：麻辣、酸甜">
+        </div>
+        <div class="form-group">
+            <label>烹饪时长(分钟)</label>
+            <input type="number" name="cooking_time" value="{{ dish.cooking_time }}">
+        </div>
+        <div class="form-group">
+            <label>难度等级</label>
+            <select name="difficulty">
+                <option value="简单" {% if dish.difficulty=='简单' %}selected{% endif %}>简单</option>
+                <option value="中等" {% if dish.difficulty=='中等' %}selected{% endif %}>中等</option>
+                <option value="困难" {% if dish.difficulty=='困难' %}selected{% endif %}>困难</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding-top:8px;">
+                <input type="checkbox" name="is_featured" value="1" {% if dish.is_featured %}checked{% endif %} style="width:auto;">
+                首页推荐
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- Card 2: 封面与文案 -->
+<div class="card">
+    <h3 style="margin:0 0 12px 0;font-size:15px;color:#FF6B35;">🖼️ 封面与文案</h3>
+    <div style="display:grid;grid-template-columns:200px 1fr;gap:16px;">
+        <div>
+            <label style="font-size:13px;color:#666;display:block;margin-bottom:4px;">封面图片</label>
+            {% if dish.cover_image %}
+            <img src="{{ dish.cover_image }}" style="width:180px;height:135px;border-radius:8px;object-fit:cover;margin-bottom:6px;display:block;">
+            {% else %}
+            <div style="width:180px;height:135px;border-radius:8px;background:#f0f0f0;display:flex;align-items:center;justify-content:center;color:#ccc;margin-bottom:6px;">无封面</div>
+            {% endif %}
+            <input type="file" name="cover_image" accept="image/*" style="width:180px;font-size:12px;">
+            <div style="font-size:11px;color:#999;margin-top:2px;">留空不更换</div>
+        </div>
+        <div>
+            <div class="form-group"><label>菜品简介</label><textarea name="description" rows="2" placeholder="一句话介绍这道菜">{{ dish.description }}</textarea></div>
+            <div class="form-group"><label>烹饪小贴士</label><textarea name="tips" rows="2" placeholder="做菜的关键技巧">{{ dish.tips }}</textarea></div>
+        </div>
+    </div>
+</div>
+
+<!-- Datalists -->
+<datalist id="ingredientNames"></datalist>
+<datalist id="commonAmounts">
+    <option value="适量"><option value="少许"><option value="100g"><option value="200g"><option value="300g"><option value="400g"><option value="500g">
+    <option value="1个"><option value="2个"><option value="3个"><option value="5个">
+    <option value="1根"><option value="2根"><option value="3根">
+    <option value="1勺"><option value="2勺"><option value="3勺">
+    <option value="1小勺"><option value="2小勺"><option value="1大勺"><option value="2大勺">
+    <option value="1块"><option value="半块"><option value="1把"><option value="1小把">
+    <option value="1头"><option value="2瓣"><option value="3瓣"><option value="5瓣">
+    <option value="1碗"><option value="半碗"><option value="1只"><option value="半只"><option value="1条">
+    <option value="1节"><option value="2节"><option value="1段"><option value="10ml"><option value="50ml"><option value="100ml"><option value="200ml">
+    <option value="10g"><option value="20g"><option value="30g"><option value="50g"><option value="150g"><option value="250g"><option value="1000g">
+</datalist>
+
+<!-- ===== 食材清单：卡片式布局 ===== -->
+<div class="card" style="padding-bottom:16px;">
+    <h3 style="margin:0 0 10px 0;font-size:15px;color:#FF6B35;">🥬 食材清单</h3>
+
+    <!-- 搜索添加栏 -->
+    <div style="display:flex;gap:8px;margin-bottom:16px;position:relative;">
+        <div style="position:relative;flex:1;max-width:380px;display:flex;">
+            <input type="text" id="librarySearch" placeholder="🔍 搜索食材名称..."
+                   autocomplete="off" onfocus="showLibDropdown();filterLib()"
+                   onkeydown="if(event.key==='Enter')filterLib()"
+                   onclick="event.stopPropagation()"
+                   style="padding:8px 12px;border:2px solid #FF6B35;border-radius:6px 0 0 6px;font-size:14px;width:100%;">
+            <button type="button" onclick="filterLib()"
+                    style="padding:8px 16px;background:#FF6B35;color:#fff;border:none;border-radius:0 6px 6px 0;cursor:pointer;font-size:14px;white-space:nowrap;">🔍 搜索</button>
+            <div id="libDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:300px;overflow-y:auto;background:#fff;border:2px solid #FF6B35;border-top:none;border-radius:0 0 6px 6px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+                <div onclick="addIngCard()" style="padding:8px 14px;cursor:pointer;color:#4CAF50;font-size:13px;border-bottom:1px solid #f0f0f0;">✏️ 添加自定义食材</div>
+                <div id="libList"></div>
+            </div>
+        </div>
+        <button type="button" onclick="addIngCard()" style="background:#fff;color:#FF6B35;border:2px solid #FF6B35;padding:8px 18px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap;">+ 自定义</button>
+    </div>
+
+    <!-- 食材卡片网格 -->
+    <div id="ingredientCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+        {% for ing in dish.ingredients.order_by('sort_order') %}
+        <div class="ing-card" style="background:#fafafa;border-radius:10px;padding:12px;position:relative;text-align:center;">
+            <button type="button" onclick="this.parentElement.remove()"
+                    style="position:absolute;top:4px;right:8px;color:#ccc;background:none;border:none;font-size:20px;cursor:pointer;z-index:1;line-height:1;"
+                    title="删除">×</button>
+            <!-- 图片区域 -->
+            <label style="cursor:pointer;display:block;width:80px;height:80px;margin:0 auto 8px;border-radius:10px;overflow:hidden;background:#f0f0f0;position:relative;">
+                <div style="width:100%;height:100%;background-image:url('{{ ing.image }}');background-size:cover;background-position:center;background-repeat:no-repeat;"
+                     {% if not ing.image %}class="no-img"{% endif %}></div>
+                <input type="file" name="ing_img_{{ loop.index0 }}" accept="image/*"
+                       style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;"
+                       onchange="var div=this.parentElement.querySelector('div');if(this.files[0]){var url=URL.createObjectURL(this.files[0]);div.style.backgroundImage='url('+url+')';div.classList.remove('no-img');}">
+            </label>
+            <!-- 名称 -->
+            <input type="text" name="ing_name_{{ loop.index0 }}" value="{{ ing.name }}"
+                   list="ingredientNames" placeholder="食材名"
+                   style="width:100%;text-align:center;font-weight:600;font-size:14px;border:none;background:transparent;padding:2px 0;margin-bottom:4px;">
+            <!-- 用量 -->
+            <input type="text" name="ing_amount_{{ loop.index0 }}" value="{{ ing.amount }}"
+                   list="commonAmounts" placeholder="用量"
+                   style="width:100%;text-align:center;font-size:12px;color:#666;border:none;background:transparent;padding:2px 0;margin-bottom:6px;">
+            <!-- 类型 -->
+            <select name="ing_type_{{ loop.index0 }}"
+                    style="width:100%;text-align:center;font-size:11px;padding:3px 4px;border:1px solid #e0e0e0;border-radius:10px;background:#fff;color:#666;">
+                <option value="主料" {% if ing.type=='主料' %}selected{% endif %}>🥩 主料</option>
+                <option value="辅料" {% if ing.type=='辅料' %}selected{% endif %}>🥬 辅料</option>
+                <option value="调料" {% if ing.type=='调料' %}selected{% endif %}>🧂 调料</option>
+            </select>
+        </div>
+        {% endfor %}
+    </div>
+    {% if dish.ingredients.count() == 0 %}
+    <div id="emptyHint" style="text-align:center;padding:30px;color:#ccc;">在搜索框输入食材名称或点击「+ 自定义」添加</div>
+    {% endif %}
+</div>
+
+<!-- ===== 烹饪步骤 ===== -->
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:15px;color:#FF6B35;">👨‍🍳 烹饪步骤</h3>
+        <button type="button" onclick="addStepCard()" style="background:#FF6B35;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:13px;">+ 添加步骤</button>
+    </div>
+    <div id="stepCards">
+        {% for s in dish.steps.order_by('step_number') %}
+        <div class="step-card" style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+            <span style="background:#FF6B35;color:#fff;border-radius:50%;min-width:28px;height:28px;line-height:28px;text-align:center;font-size:13px;font-weight:600;">{{ loop.index }}</span>
+            <label style="cursor:pointer;width:56px;height:44px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#f0f0f0;position:relative;">
+                {% if s.image %}
+                <img src="{{ s.image }}" style="width:100%;height:100%;object-fit:cover;">
+                {% endif %}
+                <input type="file" name="step_img_{{ loop.index0 }}" accept="image/*"
+                       style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+            </label>
+            <textarea name="step_content_{{ loop.index0 }}" rows="1" placeholder="步骤说明"
+                      style="flex:1;padding:6px 10px;font-size:13px;border:1px solid #e0e0e0;border-radius:6px;resize:none;min-height:38px;"
+                      oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">{{ s.content }}</textarea>
+            <button type="button" onclick="this.parentElement.remove()" style="color:#ccc;background:none;border:none;cursor:pointer;font-size:18px;flex-shrink:0;" title="删除">×</button>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Submit -->
+<div style="display:flex;gap:10px;margin-bottom:20px;">
+    <button type="submit" style="background:#4CAF50;color:#fff;border:none;padding:10px 40px;border-radius:6px;font-size:15px;cursor:pointer;">💾 保存修改</button>
+    <a href="{{ url_for('admin.dishes') }}" style="background:#999;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;font-size:15px;">取消</a>
+</div>
+
+</form>
+
+<script>
+var libData = [];
+var ingCounter = {{ dish.ingredients.count() }};
+var stepCounter = {{ dish.steps.count() }};
+
+function filterLib() {
+    var q = document.getElementById('librarySearch').value;
+    refreshLibData(q, function() {
+        var list = document.getElementById('libList');
+        list.innerHTML = '';
+        if (!libData.length) {
+            list.innerHTML = '<div style="padding:8px 14px;color:#999;font-size:12px;">未找到匹配食材</div>';
+            showLibDropdown();
+            return;
+        }
+        var groups = {主料:[],辅料:[],调料:[]};
+        libData.forEach(function(item) {
+            var parts = item.split('|');
+            groups[parts[1]] = groups[parts[1]] || [];
+            groups[parts[1]].push(item);
+        });
+        ['主料','辅料','调料'].forEach(function(cat) {
+            if (!groups[cat] || !groups[cat].length) return;
+            var h = document.createElement('div');
+            h.style.cssText = 'padding:3px 14px;font-size:11px;color:#999;background:#fafafa;';
+            h.textContent = cat;
+            list.appendChild(h);
+            groups[cat].forEach(function(item) {
+                var p = item.split('|');
+                var d = document.createElement('div');
+                d.style.cssText = 'padding:6px 14px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:8px;';
+                d.innerHTML = (p[2] ? '<img src="'+p[2]+'" style="width:26px;height:26px;border-radius:6px;object-fit:cover;">' : '') + p[0];
+                d.onmousedown = function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    addIngCard(p[0], p[1], p[2]);
+                    // Keep dropdown open so user can add again immediately
+                    showLibDropdown();
+                    document.getElementById('librarySearch').focus();
+                };
+                list.appendChild(d);
+            });
+        });
+        showLibDropdown();
+    });
+}
+function showLibDropdown() {
+    document.getElementById('libDropdown').style.display='block';
+}
+function hideLibDropdown() { document.getElementById('libDropdown').style.display='none'; }
+
+// 点击页面其他地方关闭下拉框
+document.addEventListener('click', function(e) {
+    var container = document.querySelector('#librarySearch').parentElement;
+    if (!container.contains(e.target)) hideLibDropdown();
+});
+
+// 从API实时拉取最新食材库
+function refreshLibData(q, callback) {
+    q = q || '';
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/v1/ingredient-library?q=' + encodeURIComponent(q), true);
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            var data = JSON.parse(xhr.responseText).data;
+            libData = data.map(function(item) {
+                return item.name + '|' + item.category + '|' + (item.image || '');
+            });
+        }
+        if (callback) callback();
+    };
+    xhr.onerror = function() { if (callback) callback(); };
+    xhr.send();
+}
+// Pre-load top 50 on page ready
+window.addEventListener('DOMContentLoaded', function() { refreshLibData(''); });
+
+function addIngCard(name, category, img) {
+    name = name || ''; category = category || '主料'; img = img || '';
+    var i = ingCounter++;
+    var hint = document.getElementById('emptyHint'); if (hint) hint.remove();
+    var card = document.createElement('div');
+    card.className = 'ing-card';
+    card.style.cssText = 'background:#fafafa;border-radius:10px;padding:12px;position:relative;text-align:center;';
+    var bgStyle = img ? 'background-image:url('+img+');background-size:cover;background-position:center;' : '';
+    var noImgClass = img ? '' : ' no-img';
+    var catSel = '<option value="主料">🥩 主料</option><option value="辅料">🥬 辅料</option><option value="调料">🧂 调料</option>';
+    catSel = catSel.replace('"'+category+'"', '"'+category+'" selected');
+    card.innerHTML =
+        '<button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:4px;right:8px;color:#ccc;background:none;border:none;font-size:20px;cursor:pointer;z-index:1;line-height:1;" title="删除">×</button>'+
+        '<label style="cursor:pointer;display:block;width:80px;height:80px;margin:0 auto 8px;border-radius:10px;overflow:hidden;background:#f0f0f0;position:relative;">'+
+        '<div style="width:100%;height:100%;'+bgStyle+'background-repeat:no-repeat;" class="'+noImgClass+'"></div>'+
+        '<input type="file" name="ing_img_'+i+'" accept="image/*" style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;" onchange="var div=this.parentElement.querySelector(\'div\');if(this.files[0]){var url=URL.createObjectURL(this.files[0]);div.style.backgroundImage=\'url(\'+url+\')\';div.classList.remove(\'no-img\');}"></label>'+
+        '<input type="text" name="ing_name_'+i+'" value="'+name+'" list="ingredientNames" placeholder="食材名" style="width:100%;text-align:center;font-weight:600;font-size:14px;border:none;background:transparent;padding:2px 0;margin-bottom:4px;">'+
+        '<input type="text" name="ing_amount_'+i+'" list="commonAmounts" placeholder="用量" style="width:100%;text-align:center;font-size:12px;color:#666;border:none;background:transparent;padding:2px 0;margin-bottom:6px;">'+
+        '<select name="ing_type_'+i+'" style="width:100%;text-align:center;font-size:11px;padding:3px 4px;border:1px solid #e0e0e0;border-radius:10px;background:#fff;color:#666;">'+catSel+'</select>';
+    document.getElementById('ingredientCards').appendChild(card);
+}
+
+function addStepCard() {
+    var i = stepCounter++;
+    var card = document.createElement('div');
+    card.className = 'step-card';
+    card.style.cssText = 'display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #f5f5f5;';
+    card.innerHTML =
+        '<span style="background:#FF6B35;color:#fff;border-radius:50%;min-width:28px;height:28px;line-height:28px;text-align:center;font-size:13px;font-weight:600;">'+(i+1)+'</span>'+
+        '<label style="cursor:pointer;width:56px;height:44px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#f0f0f0;position:relative;">'+
+        '<input type="file" name="step_img_'+i+'" accept="image/*" style="position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;"></label>'+
+        '<textarea name="step_content_'+i+'" rows="1" placeholder="步骤说明" style="flex:1;padding:6px 10px;font-size:13px;border:1px solid #e0e0e0;border-radius:6px;resize:none;min-height:38px;" oninput="this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'"></textarea>'+
+        '<button type="button" onclick="this.parentElement.remove()" style="color:#ccc;background:none;border:none;cursor:pointer;font-size:18px;flex-shrink:0;" title="删除">×</button>';
+    document.getElementById('stepCards').appendChild(card);
+}
+</script>
+{% endblock %}

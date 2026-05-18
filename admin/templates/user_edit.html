@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}编辑用户 - 管理后台{% endblock %}
+{% block content %}
+<h2>编辑用户</h2>
+
+{% if error %}<div class="flash-msg flash-error">{{ error }}</div>{% endif %}
+
+<div class="card" style="border:2px solid #4CAF50;">
+    <form method="post" enctype="multipart/form-data">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <div class="form-group" style="flex:1;min-width:180px;">
+                <label>昵称</label>
+                <input type="text" name="nickname" value="{{ user.nickname }}" required style="max-width:300px;">
+            </div>
+            <div class="form-group" style="flex:1;min-width:180px;">
+                <label>登录账号</label>
+                <input type="text" name="username" value="{{ user.username or '' }}" placeholder="留空则仅微信登录" style="max-width:300px;">
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+            <label>头像</label>
+            <div style="display:flex;align-items:center;gap:12px;">
+                {% if user.avatar and (user.avatar.startswith('/static/') or user.avatar.startswith('http')) %}
+                <img src="{{ user.avatar }}" style="width:60px;height:60px;border-radius:50%;object-fit:cover;" onerror="this.style.display='none'">
+                {% else %}
+                <span style="color:#ccc;">无头像</span>
+                {% endif %}
+                <input type="text" name="avatar" value="{{ user.avatar or '' }}" placeholder="头像URL" style="flex:1;max-width:400px;">
+            </div>
+            <small style="color:#999;">输入URL或上传文件</small>
+        </div>
+        <div class="form-group">
+            <label>上传新头像</label>
+            <input type="file" name="avatar_file" accept="image/*">
+        </div>
+
+        <div class="form-group" style="margin-top:20px;padding-top:16px;border-top:1px solid #f0f0f0;">
+            <label>新密码（留空不修改）</label>
+            <input type="password" name="password" placeholder="输入新密码，至少6位" style="max-width:300px;" minlength="6">
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:16px;">
+            <button type="submit" class="btn btn-primary">保存修改</button>
+            <a href="{{ url_for('admin.users') }}" class="btn" style="background:#999;color:#fff;">返回列表</a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top:16px;">
+    <h3 style="color:#999;">用户信息</h3>
+    <table style="font-size:14px;">
+        <tr><td style="color:#999;width:80px;">ID</td><td>{{ user.id }}</td></tr>
+        <tr><td style="color:#999;">OpenID</td><td style="font-size:12px;">{{ user.openid or '未绑定微信' }}</td></tr>
+        <tr><td style="color:#999;">注册时间</td><td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '-' }}</td></tr>
+        <tr><td style="color:#999;">最近登录</td><td>{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '-' }}</td></tr>
+    </table>
+</div>
+{% endblock %}

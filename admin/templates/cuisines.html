@@ -2,6 +2,7 @@
 {% block title %}菜系管理 - 管理后台{% endblock %}
 {% block content %}
 <h2>菜系管理</h2>
+{% if error %}<div class="flash-msg flash-error">{{ error }}</div>{% endif %}
 <div class="card" style="margin-top:16px;">
     <table>
         <thead>
@@ -17,15 +18,20 @@
                 <td>{{ c.sort_order }}</td>
                 <td>{{ c.dishes.filter_by(status='上架').count() }}</td>
                 <td>
-                    <a href="{{ url_for('admin.delete_cuisine', cuisine_id=c.id) }}"
-                       class="btn btn-danger btn-sm"
-                       onclick="return confirm('确定删除？')">删除</a>
+                    <a href="{{ url_for('admin.edit_cuisine', cuisine_id=c.id) }}"
+                       class="btn btn-sm" style="background:#4CAF50;color:#fff;">编辑</a>
+                    <form method="post" action="{{ url_for('admin.delete_cuisine', cuisine_id=c.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定删除？')">删除</button>
+                    </form>
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+    <div style="margin-top:8px;color:#999;font-size:13px;">共 {{ cuisines|length }} 个菜系</div>
 </div>
+
+
 <h3 style="margin-top:20px;">添加菜系</h3>
 <div class="card">
     <form method="post">
@@ -44,4 +50,5 @@
         <button type="submit" class="btn btn-primary">添加菜系</button>
     </form>
 </div>
+
 {% endblock %}

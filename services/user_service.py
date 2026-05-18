@@ -23,9 +23,11 @@ def get_or_create_user(openid, nickname='微信用户', avatar=''):
     user = User.query.filter_by(openid=openid).first()
     if user:
         user.last_login = datetime.utcnow()
-        if nickname != '微信用户':
+        # 只在用户未自定义昵称时更新（首次微信登录或昵称仍为默认值时）
+        if user.nickname == '微信用户' or not user.nickname:
             user.nickname = nickname
-        if avatar:
+        # 只在用户无头像时更新
+        if not user.avatar and avatar:
             user.avatar = avatar
     else:
         user = User(openid=openid, nickname=nickname, avatar=avatar)

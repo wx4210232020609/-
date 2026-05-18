@@ -27,11 +27,26 @@ def login_required(f):
             if not user:
                 return jsonify({'code': 401, 'msg': '用户不存在'}), 401
             g.current_user = user
+
+            # 如果 token 距过期不足1小时，标记需要刷新
+            exp = datetime.fromtimestamp(payload['exp'])
+            if exp - datetime.utcnow() < timedelta(hours=1):
+                g.needs_new_token = user.id
         except jwt.ExpiredSignatureError:
             return jsonify({'code': 401, 'msg': '登录已过期'}), 401
         except jwt.InvalidTokenError:
             return jsonify({'code': 401, 'msg': '无效的登录凭证'}), 401
-        return f(*args, **kwargs)
+
+        resp = f(*args, **kwargs)
+        # 如果是 tuple (response, status_code)，转换为 Response
+        if isinstance(resp, tuple):
+            from flask import make_response
+            resp = make_response(*resp)
+
+        if g.pop('needs_new_token', None):
+            if not isinstance(resp, tuple):
+                resp.headers['X-New-Token'] = create_token(user.id)
+        return resp
     return decorated
 
 

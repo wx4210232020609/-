@@ -3,7 +3,7 @@
     <view class="search-input-wrap">
       <text class="search-icon">🔍</text>
       <input class="search-input" placeholder="搜菜名、省份、菜系..."
-             value="{{keyword}}" bindinput="onInput" bindconfirm="onSearch" focus />
+             value="{{keyword}}" bindinput="onInput" bindconfirm="onSearch" />
     </view>
     <button class="search-btn" bindtap="onSearch">搜索</button>
   </view>
@@ -18,16 +18,9 @@
 
   <view class="results" wx:if="{{searched}}">
     <text class="result-count">找到相关菜谱</text>
-    <view class="dish-row" wx:for="{{results}}" wx:key="id"
-          bindtap="onDishTap" data-id="{{item.id}}">
-      <image class="dish-thumb" src="{{item.cover_image}}" mode="aspectFill" lazy-load />
-      <view class="dish-info">
-        <text class="dish-name">{{item.name}}</text>
-        <text class="dish-meta">{{item.cuisine_name}} · {{item.province}}</text>
-        <text class="dish-meta">⏱ {{item.cooking_time}}分钟 · ⭐ {{item.difficulty}}</text>
-      </view>
-    </view>
+    <dish-card wx:for="{{results}}" wx:key="id" dish="{{item}}" bind:tap="onDishTap" />
     <view class="load-more" wx:if="{{loading}}">加载中...</view>
+    <view class="load-more" wx:if="{{noMore && results.length > 0}}">— 没有更多了 —</view>
     <view class="empty" wx:if="{{!loading && results.length === 0}}">
       <text>未找到相关菜谱</text>
     </view>

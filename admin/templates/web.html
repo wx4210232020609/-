@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>大西瓜美食记</title>
+<style>
+:root {
+  --primary: #FF6B35; --primary-light: #FF8C5A;
+  --bg-light: #FFF5F0; --bg-lighter: #FFF0E6;
+  --text: #333; --text-light: #999; --white: #fff; --border: #f0f0f0;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,sans-serif; color:var(--text); background:#f5f5f5; max-width:480px; margin:0 auto; min-height:100vh; position:relative; overflow-x:hidden; }
+body::before { content:''; position:fixed; top:0; left:50%; transform:translateX(-50%); width:480px; height:100%; background:#f5f5f5; z-index:-1; }
+
+/* Header */
+.header { background:var(--primary); color:#fff; padding:12px 16px; font-size:17px; font-weight:700; position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:center; }
+.header .back-btn { position:absolute; left:16px; cursor:pointer; font-size:15px; }
+
+/* Pages */
+.page { display:none; padding-bottom:80px; min-height:calc(100vh - 100px); }
+.page.active { display:block; }
+
+/* Toast */
+.toast { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.75); color:#fff; padding:12px 24px; border-radius:8px; font-size:14px; z-index:999; pointer-events:none; opacity:0; transition:opacity .3s; }
+.toast.show { opacity:1; }
+
+/* Card */
+.card { background:#fff; border-radius:12px; padding:16px; margin:12px 16px; box-shadow:0 1px 6px rgba(0,0,0,0.04); }
+
+/* Search bar */
+.search-bar { display:flex; align-items:center; padding:10px 16px; margin:12px 16px; background:var(--bg-light); border-radius:24px; cursor:pointer; }
+.search-bar .icon { margin-right:8px; }
+.search-bar .placeholder { color:var(--text-light); font-size:14px; }
+
+/* Banner */
+.banner { height:200px; margin:0 16px 12px; border-radius:12px; overflow:hidden; position:relative; }
+.banner-slides { display:flex; height:100%; transition:transform .5s; }
+.banner-item { min-width:100%; height:100%; position:relative; }
+.banner-img { width:100%; height:100%; object-fit:cover; }
+.banner-info { position:absolute; bottom:0; left:0; right:0; padding:16px; background:linear-gradient(transparent,rgba(0,0,0,0.7)); color:#fff; }
+.banner-name { font-size:18px; font-weight:700; }
+.banner-tag { font-size:12px; opacity:.9; }
+.banner-dots { position:absolute; bottom:8px; right:12px; display:flex; gap:6px; }
+.dot { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.5); }
+.dot.active { background:#fff; }
+
+/* Cuisine grid */
+.cuisine-scroll { display:flex; gap:8px; overflow-x:auto; padding:0 16px; margin-bottom:12px; white-space:nowrap; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.cuisine-scroll::-webkit-scrollbar { display:none; }
+.cuisine-tag { padding:6px 16px; background:var(--bg-lighter); color:var(--primary); border-radius:16px; font-size:13px; cursor:pointer; flex-shrink:0; }
+.cuisine-tag:first-child { background:var(--primary); color:#fff; }
+.cuisine-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0 16px; }
+.cuisine-item { text-align:center; padding:12px 4px; background:var(--bg-light); border-radius:8px; cursor:pointer; }
+.cuisine-item .icon { display:block; font-size:14px; font-weight:700; color:var(--primary); margin-bottom:2px; }
+.cuisine-item .count { font-size:11px; color:var(--text-light); }
+
+/* Dish row */
+.dish-row { display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); cursor:pointer; }
+.dish-row:active { background:#fafafa; }
+.dish-thumb { width:120px; height:90px; border-radius:8px; background:#eee; object-fit:cover; flex-shrink:0; }
+.dish-info { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.dish-name { font-size:15px; font-weight:600; margin-bottom:4px; }
+.dish-meta { font-size:12px; color:var(--text-light); margin-bottom:2px; }
+.dish-taste { font-size:12px; color:var(--primary); }
+.dish-stats { font-size:11px; color:var(--text-light); display:flex; flex-direction:column; justify-content:center; gap:4px; }
+
+/* Quick entries */
+.entry-grid { display:flex; justify-content:space-around; padding:0 16px; }
+.entry-item { text-align:center; cursor:pointer; font-size:13px; }
+.entry-item .icon { display:block; font-size:32px; margin-bottom:4px; }
+
+/* Category - left/right layout */
+.cat-container { display:flex; height:calc(100vh - 160px); }
+.cat-left { width:90px; background:#f8f8f8; overflow-y:auto; flex-shrink:0; }
+.cat-left-item { padding:16px 8px; text-align:center; font-size:13px; border-left:3px solid transparent; cursor:pointer; }
+.cat-left-item.active { background:#fff; border-left-color:var(--primary); color:var(--primary); font-weight:600; }
+.cat-left-item .count { font-size:10px; color:#ccc; display:block; }
+.cat-left-item.active .count { color:var(--primary); }
+.cat-right { flex:1; overflow-y:auto; }
+
+/* Search */
+.search-header { display:flex; gap:8px; padding:12px 16px; background:#fff; }
+.search-input-wrap { flex:1; display:flex; align-items:center; background:#f5f5f5; border-radius:20px; padding:8px 16px; }
+.search-input-wrap input { flex:1; border:none; background:none; font-size:14px; outline:none; }
+.search-btn { background:var(--primary); color:#fff; border:none; border-radius:20px; padding:8px 20px; font-size:14px; cursor:pointer; }
+.tag-grid { display:flex; flex-wrap:wrap; gap:8px; padding:16px; }
+.tag { padding:8px 16px; background:var(--bg-light); border-radius:16px; font-size:13px; cursor:pointer; }
+
+/* Profile */
+.user-card { text-align:center; padding:32px 16px; }
+.avatar { width:80px; height:80px; border-radius:50%; background:#eee; margin:0 auto 12px; flex-shrink:0; }
+img.avatar { display:block; }
+.nickname { font-size:18px; font-weight:600; margin-bottom:12px; }
+.login-btn { background:var(--primary); color:#fff; border:none; border-radius:20px; padding:10px 40px; font-size:15px; cursor:pointer; }
+.logout-btn { background:#f5f5f5; color:var(--text-light); border:none; border-radius:20px; padding:8px 30px; font-size:13px; cursor:pointer; }
+.stats { display:flex; margin:12px 16px; }
+.stat-item { flex:1; text-align:center; }
+.stat-num { font-size:28px; font-weight:700; color:var(--primary); }
+.stat-label { font-size:12px; color:var(--text-light); }
+.menu-item { display:flex; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; font-size:15px; }
+
+/* Detail */
+.cover-section { position:relative; height:280px; }
+.cover-img { width:100%; height:100%; object-fit:cover; }
+.cover-overlay { position:absolute; bottom:0; left:0; right:0; padding:24px 16px; background:linear-gradient(transparent,rgba(0,0,0,0.7)); color:#fff; }
+.cover-name { font-size:22px; font-weight:700; margin:4px 0; }
+.cover-meta { display:flex; gap:16px; font-size:12px; opacity:.9; }
+.ing-section { margin:0 16px 12px; }
+.ing-type { font-size:14px; font-weight:600; color:var(--primary); margin:12px 0 6px; }
+.ing-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.ing-item { display:flex; gap:8px; align-items:center; background:var(--bg-light); border-radius:8px; padding:8px 10px; }
+.ing-img { width:40px; height:40px; border-radius:6px; background:#f0f0f0; object-fit:cover; flex-shrink:0; }
+.ing-text { flex:1; }
+.ing-name { font-size:13px; font-weight:500; }
+.ing-amount { font-size:11px; color:var(--text-light); }
+.step-item { display:flex; gap:12px; margin:0 16px 16px; }
+.step-num { width:28px; height:28px; line-height:28px; text-align:center; background:var(--primary); color:#fff; border-radius:50%; font-size:13px; flex-shrink:0; }
+.step-content { flex:1; font-size:14px; line-height:1.6; }
+.step-img { width:100%; height:160px; border-radius:8px; margin-top:8px; object-fit:cover; }
+.tips-card { background:#FFF9E6; }
+.tips-text { font-size:14px; line-height:1.6; color:#960; }
+.bottom-bar { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; display:flex; background:#fff; border-top:1px solid var(--border); padding:8px 0; z-index:10; }
+.bar-action { flex:1; text-align:center; cursor:pointer; font-size:12px; }
+.bar-action.liked { color:#e74c3c; }
+.bar-action.faved { color:#e74c3c; }
+
+/* Tab bar */
+.tabbar { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; display:flex; background:#fff; border-top:1px solid #eee; z-index:100; padding-bottom:env(safe-area-inset-bottom,0); }
+.tabbar-item { flex:1; text-align:center; padding:6px 0; cursor:pointer; color:var(--text-light); font-size:10px; }
+.tabbar-item.active { color:var(--primary); }
+.tabbar-item .tab-icon { display:block; font-size:20px; margin-bottom:2px; }
+
+/* Loading spinner */
+.loading { text-align:center; padding:60px 0; color:var(--text-light); }
+.loading::before {
+  content:''; display:block; width:40px; height:40px; margin:0 auto 12px;
+  border:3px solid #f0f0f0; border-top-color:var(--primary); border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.empty-state { text-align:center; padding:60px 0; color:var(--text-light); }
+
+/* Filter banner */
+.filter-banner { background:linear-gradient(135deg,#FF6B35,#FF8C5A); color:#fff; text-align:center; padding:8px; font-size:14px; font-weight:600; }
+
+/* Back button */
+.back-btn { color:#fff; cursor:pointer; font-size:14px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header" id="header">大西瓜美食记</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ====== Page: Index ====== -->
+<div class="page active" id="page-index">
+  <div class="search-bar" onclick="switchTab('search')">
+    <span class="icon">🔍</span><span class="placeholder">搜索菜名、省份、菜系...</span>
+  </div>
+  <div class="banner" id="banner">
+    <div class="banner-slides" id="bannerSlides"></div>
+    <div class="banner-dots" id="bannerDots"></div>
+  </div>
+  <div class="card">
+    <div style="font-size:16px;font-weight:700;margin-bottom:10px;">📍 按菜系浏览</div>
+    <div class="cuisine-scroll" id="cuisineTags"></div>
+    <div class="cuisine-grid" id="cuisineGrid"></div>
+  </div>
+  <div class="card">
+    <div style="font-size:16px;font-weight:700;margin-bottom:10px;">🍽️ 今日推荐</div>
+    <div id="recommendList"></div>
+  </div>
+  <div class="card">
+    <div style="font-size:16px;font-weight:700;margin-bottom:10px;">快速入口</div>
+    <div class="entry-grid">
+      <div class="entry-item" onclick="quickEntry('all')"><span class="icon">🍳</span>八大菜系</div>
+      <div class="entry-item" onclick="quickEntry('snack')"><span class="icon">🥟</span>地方小吃</div>
+      <div class="entry-item" onclick="quickEntry('trending')"><span class="icon">🔥</span>网红特色菜</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== Page: Category ====== -->
+<div class="page" id="page-category">
+  <div class="filter-banner" id="filterBanner" style="display:none;"></div>
+  <div class="cat-container">
+    <div class="cat-left" id="catLeft"></div>
+    <div class="cat-right" id="catRight"></div>
+  </div>
+</div>
+
+<!-- ====== Page: Search ====== -->
+<div class="page" id="page-search">
+  <div class="search-header">
+    <div class="search-input-wrap">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="搜菜名、省份、菜系..." onkeydown="if(event.key==='Enter')doSearch()">
+    </div>
+    <button class="search-btn" onclick="doSearch()">搜索</button>
+  </div>
+  <div id="searchContent"></div>
+</div>
+
+<!-- ====== Page: Profile ====== -->
+<div class="page" id="page-profile">
+  <div class="user-card card" id="userCard"></div>
+  <div class="stats card" id="statsCard" style="display:none;"></div>
+  <div class="card" style="margin-top:12px;">
+<div class="menu-item" onclick="openFavHistory('favorites')">❤️ 我的收藏 <span style="color:#ccc;">></span></div>
+<div class="menu-item" onclick="openFavHistory('history')">🕐 浏览历史 <span style="color:#ccc;">></span></div>
+    <div class="menu-item" onclick="showToast('大西瓜美食记 v1.0<br>搜罗全国特色菜谱')">📝 关于我们 <span style="color:#ccc;">></span></div>
+  </div>
+</div>
+
+<!-- ====== Page: Detail ====== -->
+<div class="page" id="page-detail">
+  <div id="detailContent"></div>
+  <div class="bottom-bar" id="detailBar">
+    <div class="bar-action" id="favBtn" onclick="toggleFav()">🤍<br>收藏</div>
+    <div class="bar-action" id="likeBtn" onclick="toggleLike()">👍<br>点赞</div>
+    <div class="bar-action" onclick="shareDish()">📤<br>分享</div>
+  </div>
+</div>
+
+<!-- Tab bar -->
+<div class="tabbar">
+  <div class="tabbar-item active" onclick="switchTab('index')"><span class="tab-icon">🏠</span>首页</div>
+  <div class="tabbar-item" onclick="switchTab('category')"><span class="tab-icon">📂</span>分类</div>
+  <div class="tabbar-item" onclick="switchTab('search')"><span class="tab-icon">🔍</span>搜索</div>
+  <div class="tabbar-item" onclick="switchTab('profile')"><span class="tab-icon">👤</span>我的</div>
+</div>
+
+<script>
+// ========== Global State ==========
+var BASE = '/api/v1';
+var STATIC = (function() {
+  // Auto-detect static base from current URL: https://host:port/xxx → https://host:port
+  var m = window.location.href.match(/^(https?:\/\/[^\/]+)/);
+  return m ? m[1] : '';
+})();
+var currentTab = 'index';
+var previousTab = 'index';
+var currentDishId = null;
+var currentDetail = null;
+var categoryFilter = null;
+var cuisinesData = [];
+var bannerTimer = null;
+var bannerIdx = 0;
+
+// ========== API Helper ==========
+// Supports: api(url), api(url, data), api(url, method, data)
+function api(url, method, data) {
+  // Auto-detect: if second arg is a plain object, it's query data (GET), not method
+  if (typeof method === 'object' && method !== null && !data) {
+    data = method;
+    method = 'GET';
+  }
+  method = (typeof method === 'string' ? method : 'GET');
+  var fullUrl = BASE + url;
+  var opts = { method: method, headers: {} };
+
+  // Attach Bearer token for authenticated requests
+  var token = localStorage.getItem('token');
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+
+  if (data) {
+    if (method === 'GET') {
+      var parts = [];
+      Object.keys(data).forEach(function(k) {
+        if (data[k] !== undefined && data[k] !== null && data[k] !== '') {
+          parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(data[k]));
+        }
+      });
+      if (parts.length) fullUrl += '?' + parts.join('&');
+    } else {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(data);
+    }
+  }
+
+  // Add timeout via AbortController
+  var controller = new AbortController();
+  opts.signal = controller.signal;
+  var timeout = setTimeout(function() { controller.abort(); }, 15000);
+
+  return fetch(fullUrl, opts).then(function(r) {
+    clearTimeout(timeout);
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(d) {
+    if (d.code !== 200) throw new Error(d.msg || 'error');
+    return d.data;
+  }).catch(function(e) {
+    clearTimeout(timeout);
+    if (e.name === 'AbortError') throw new Error('请求超时，请检查网络');
+    throw e;
+  });
+}
+
+// ========== Toast ==========
+function showToast(msg, ms) {
+  var t = document.getElementById('toast');
+  t.innerHTML = msg; t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, ms || 1500);
+}
+
+// ========== Tab Switching ==========
+function switchTab(name) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  var page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  // Track navigation: save current tab as previous before switching
+  if (name !== currentTab) {
+    previousTab = currentTab;
+  }
+  currentTab = name;
+  // Update tab bar (only for main tabs, not 'detail')
+  if (['index','category','search','profile'].indexOf(name) >= 0) {
+    document.querySelectorAll('.tabbar-item').forEach(function(t,i) {
+      t.classList.toggle('active', i === ['index','category','search','profile'].indexOf(name));
+    });
+  }
+  // Update header
+  var titles = { index: '大西瓜美食记', category: '分类浏览', search: '搜索菜谱', profile: '个人中心', detail: '菜谱详情' };
+  var isDetail = (name === 'detail');
+  document.getElementById('header').innerHTML = (isDetail ? '<span class="back-btn" onclick="goBack()">← 返回</span> ' : '') + (titles[name] || '');
+  // Load data
+  if (name === 'index') loadIndex();
+  if (name === 'category') loadCategory();
+  if (name === 'search') loadHotTags();
+  if (name === 'profile') loadProfile();
+}
+
+function goBack() {
+  // Return to the page that navigated here
+  var target = previousTab;
+  if (target === 'detail' || target === currentTab) target = 'index';
+  switchTab(target);
+  // When going back to profile after fav/history, refresh profile
+  if (target === 'profile') loadProfile();
+  // Reset detail bar visibility when leaving detail
+  document.getElementById('detailBar').style.display = (target === 'detail') ? 'flex' : 'none';
+}
+
+// ========== Index Page ==========
+function loadIndex() {
+  Promise.all([
+    api('/dishes/hot'),
+    api('/cuisines'),
+    api('/dishes/recommend')
+  ]).then(function(results) {
+    var hot = results[0], cuisines = results[1], rec = results[2];
+    cuisinesData = cuisines;
+    // Banner
+    renderBanner(hot.slice(0, 5));
+    // Cuisine tags
+    var tagsHtml = cuisines.map(function(c) { return '<span class="cuisine-tag" onclick="goCuisine('+c.id+')">'+c.name+'</span>'; }).join('');
+    document.getElementById('cuisineTags').innerHTML = tagsHtml;
+    // Cuisine grid (first 8)
+    var gridHtml = cuisines.slice(0,8).map(function(c) {
+      return '<div class="cuisine-item" onclick="goCuisine('+c.id+')"><span class="icon">'+c.name.slice(0,1)+'</span><span class="count">'+c.dish_count+'道</span></div>';
+    }).join('');
+    document.getElementById('cuisineGrid').innerHTML = gridHtml;
+    // Recommend
+    document.getElementById('recommendList').innerHTML = rec.map(function(d) { return renderDishRow(d); }).join('');
+  }).catch(function() {});
+}
+
+function renderBanner(items) {
+  if (!items.length) return;
+  var slidesHtml = items.map(function(d) {
+    return '<div class="banner-item" onclick="openDetail('+d.id+')"><img class="banner-img" loading="lazy" src="'+fixImg(escHtml(d.cover_image))+'" onerror="this.style.opacity=0"><div class="banner-info"><div class="banner-name">'+escHtml(d.name)+'</div><div class="banner-tag">'+escHtml(d.cuisine_name)+' · '+escHtml(d.difficulty)+'</div></div></div>';
+  }).join('');
+  document.getElementById('bannerSlides').innerHTML = slidesHtml;
+  document.getElementById('bannerDots').innerHTML = items.map(function(_,i) {
+    return '<span class="dot'+(i===0?' active':'')+'"></span>';
+  }).join('');
+  bannerIdx = 0;
+  clearInterval(bannerTimer);
+  if (items.length > 1) {
+    bannerTimer = setInterval(function() {
+      bannerIdx = (bannerIdx + 1) % items.length;
+      document.getElementById('bannerSlides').style.transform = 'translateX(-'+ (bannerIdx*100) +'%)';
+      document.querySelectorAll('#bannerDots .dot').forEach(function(d,i) { d.classList.toggle('active', i===bannerIdx); });
+    }, 4000);
+  }
+}
+
+function goCuisine(id) {
+  categoryFilter = { cuisineId: id };
+  switchTab('category');
+}
+
+function quickEntry(type) {
+  categoryFilter = { filter: type };
+  if (type === 'snack') window._catSort = 'popular';
+  if (type === 'trending') window._catSort = 'featured';
+  switchTab('category');
+}
+
+function renderDishRow(d) {
+  return '<div class="dish-row" onclick="openDetail('+d.id+')">'+
+    '<img class="dish-thumb" loading="lazy" src="'+fixImg(escHtml(d.cover_image))+'" onerror="this.style.opacity=0">'+
+    '<div class="dish-info"><div class="dish-name">'+escHtml(d.name)+'</div><div class="dish-meta">'+escHtml(d.cuisine_name)+' · ⏱ '+d.cooking_time+'分钟 · ⭐ '+escHtml(d.difficulty)+'</div><div class="dish-taste">'+escHtml(d.taste)+'</div></div>'+
+    '</div>';
+}
+
+function fixImg(path) {
+  if (!path) return '';
+  if (path.startsWith('http')) return path;
+  return STATIC + path;
+}
+
+// ========== Category Page ==========
+function loadCategory() {
+  document.getElementById('catLeft').innerHTML = '';
+  document.getElementById('catRight').innerHTML = '<div class="loading">加载中...</div>';
+  api('/cuisines').then(function(data) {
+    cuisinesData = data;
+    renderCatLeft();
+    loadCatDishes();
+  }).catch(function(e) {
+    document.getElementById('catRight').innerHTML = '<div class="empty-state">加载失败: '+escHtml(e.message)+'</div>';
+  });
+}
+
+function renderCatLeft() {
+  var html = cuisinesData.map(function(c, i) {
+    return '<div class="cat-left-item'+(i===0?' active':'')+'" onclick="selectCuisine('+i+')">'+c.name+'<span class="count">'+c.dish_count+'</span></div>';
+  }).join('');
+  document.getElementById('catLeft').innerHTML = html;
+
+  // Handle filter/cuisine selection
+  if (categoryFilter) {
+    if (categoryFilter.cuisineId) {
+      var idx = cuisinesData.findIndex(function(c) { return c.id === categoryFilter.cuisineId; });
+      if (idx >= 0) selectCuisine(idx, true);
+    }
+    // Show filter banner
+    var labels = { all: '八大菜系', snack: '地方小吃', trending: '网红特色菜' };
+    var fb = document.getElementById('filterBanner');
+    if (categoryFilter.filter && labels[categoryFilter.filter]) {
+      fb.textContent = '🔥 ' + labels[categoryFilter.filter] + '精选';
+      fb.style.display = 'block';
+    }
+    categoryFilter = null;
+  }
+}
+
+function selectCuisine(idx, silent) {
+  document.querySelectorAll('.cat-left-item').forEach(function(el, i) { el.classList.toggle('active', i===idx); });
+  loadCatDishes(idx);
+}
+
+function loadCatDishes(idx) {
+  idx = idx || 0;
+  var c = cuisinesData[idx];
+  var params = { page: 1, page_size: 20 };
+  if (c) params.cuisine_id = c.id;
+  // Apply quick-entry sort filter
+  if (window._catSort) { params.sort = window._catSort; window._catSort = null; }
+  document.getElementById('catRight').innerHTML = '<div class="loading">加载中...</div>';
+  api('/dishes', params).then(function(data) {
+    var html = data.list.map(function(d) { return renderDishRow(d); }).join('');
+    if (!html) html = '<div class="empty-state">该菜系暂无菜谱</div>';
+    document.getElementById('catRight').innerHTML = html;
+  }).catch(function(e) {
+    document.getElementById('catRight').innerHTML = '<div class="empty-state">加载失败：'+escHtml(e.message)+'<br><small>请检查网络后重试</small></div>';
+  });
+}
+
+// ========== Search Page ==========
+function loadHotTags() {
+  api('/search/hot-tags').then(function(tags) {
+    var html = '<div class="section-title" style="padding:16px;font-weight:700;">🔥 热门搜索</div><div class="tag-grid">';
+    html += tags.map(function(t) { return '<span class="tag" onclick="searchTag(\''+escHtml(t.name)+'\')">'+escHtml(t.name)+'</span>'; }).join('');
+    html += '</div>';
+    document.getElementById('searchContent').innerHTML = html;
+  }).catch(function() {});
+}
+
+function searchTag(name) {
+  document.getElementById('searchInput').value = name;
+  doSearch();
+}
+
+function doSearch() {
+  var q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  api('/search', { q: q, page_size: 50 }).then(function(data) {
+    var html = data.list.map(function(d) { return renderDishRow(d); }).join('');
+    if (!html) html = '<div class="empty-state">未找到相关菜谱</div>';
+    document.getElementById('searchContent').innerHTML = html;
+  }).catch(function() {
+    document.getElementById('searchContent').innerHTML = '<div class="empty-state">搜索失败</div>';
+  });
+}
+
+// ========== Detail Page ==========
+function openDetail(id) {
+  currentDishId = id;
+  switchTab('detail');
+  document.getElementById('detailContent').innerHTML = '<div class="loading">加载中...</div>';
+  // Record browse history (best-effort, ignore errors)
+  api('/history/' + id, 'POST').catch(function(){});
+  api('/dishes/' + id).then(function(d) {
+    currentDetail = d;
+    var html = '<div class="cover-section"><img class="cover-img" loading="lazy" src="'+fixImg(escHtml(d.cover_image))+'" onerror="this.style.opacity=0">'+
+      '<div class="cover-overlay"><div style="font-size:12px;opacity:.9;">'+escHtml(d.cuisine_name)+' · '+escHtml(d.province)+'</div>'+
+      '<div class="cover-name">'+escHtml(d.name)+'</div>'+
+      '<div class="cover-meta"><span>⏱ '+d.cooking_time+'分钟</span><span>⭐ '+escHtml(d.difficulty)+'</span><span>🌶️ '+escHtml(d.taste)+'</span></div></div></div>';
+
+    html += '<div class="card"><div style="font-size:16px;font-weight:700;margin-bottom:10px;">📋 食材清单</div>';
+    ['主料','辅料','调料'].forEach(function(type) {
+      var ings = (d.ingredients||[]).filter(function(i) { return i.type === type; });
+      if (!ings.length) return;
+      html += '<div class="ing-type">'+type+'</div><div class="ing-grid">';
+      ings.forEach(function(i) {
+        html += '<div class="ing-item"><img class="ing-img" loading="lazy" src="'+fixImg(escHtml(i.image))+'" onerror="this.style.opacity=0"><div class="ing-text"><div class="ing-name">'+escHtml(i.name)+'</div><div class="ing-amount">'+escHtml(i.amount)+'</div></div></div>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+
+    if (d.steps && d.steps.length) {
+      html += '<div class="card"><div style="font-size:16px;font-weight:700;margin-bottom:10px;">👨‍🍳 烹饪步骤</div>';
+      d.steps.forEach(function(s) {
+        html += '<div class="step-item"><div class="step-num">'+s.step_number+'</div><div class="step-content"><div>'+escHtml(s.content)+'</div>';
+        if (s.image) html += '<img class="step-img" loading="lazy" src="'+fixImg(escHtml(s.image))+'" onerror="this.style.opacity=0">';
+        html += '</div></div>';
+      });
+      html += '</div>';
+    }
+
+    if (d.tips) {
+      html += '<div class="card tips-card"><div style="font-size:16px;font-weight:700;margin-bottom:8px;">💡 烹饪小贴士</div><div class="tips-text">'+escHtml(d.tips)+'</div></div>';
+    }
+
+    document.getElementById('detailContent').innerHTML = html;
+    document.getElementById('favBtn').innerHTML = (d.is_favorited ? '❤️' : '🤍') + '<br>收藏';
+    document.getElementById('favBtn').classList.toggle('faved', d.is_favorited);
+  }).catch(function() {
+    document.getElementById('detailContent').innerHTML = '<div class="empty-state">加载失败</div>';
+  });
+}
+
+function toggleFav() {
+  if (!currentDishId) return;
+  api('/favorites/'+currentDishId, 'POST').then(function(data) {
+    document.getElementById('favBtn').innerHTML = (data.is_favorited ? '❤️' : '🤍') + '<br>收藏';
+    document.getElementById('favBtn').classList.toggle('faved', data.is_favorited);
+    showToast(data.is_favorited ? '已收藏' : '已取消');
+  }).catch(function(e) { showToast('请先登录'); });
+}
+
+function toggleLike() {
+  if (!currentDishId) return;
+  api('/dishes/'+currentDishId+'/like', 'POST').then(function(data) {
+    showToast('点赞成功');
+    document.getElementById('likeBtn').classList.add('liked');
+  }).catch(function() { showToast('点赞失败'); });
+}
+
+function shareDish() {
+  if (currentDetail) {
+    navigator.clipboard.writeText(currentDetail.name + ' - 大西瓜美食记\n' + window.location.href);
+    showToast('已复制分享信息');
+  }
+}
+
+// ========== Profile ==========
+function loadProfile() {
+  var userInfo = null;
+  try { userInfo = JSON.parse(localStorage.getItem('userInfo')); } catch(e) {}
+  var token = localStorage.getItem('token');
+  var html;
+
+  if (token && userInfo) {
+    // Avatar: show image if available, otherwise letter fallback
+    var avatarHtml;
+    if (userInfo.avatar) {
+      avatarHtml = '<img class="avatar" src="'+fixImg(escHtml(userInfo.avatar))+'" style="object-fit:cover;cursor:pointer;" onclick="triggerAvatarUpload()" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';" title="点击更换头像">'+
+        '<div class="avatar" style="background:linear-gradient(135deg,#FFE0B2,#FFCC80);color:#FF6B35;display:none;align-items:center;justify-content:center;font-size:32px;">'+(userInfo.nickname||'用')[0]+'</div>';
+    } else {
+      avatarHtml = '<div class="avatar" style="background:linear-gradient(135deg,#FFE0B2,#FFCC80);color:#FF6B35;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:32px;" onclick="triggerAvatarUpload()" title="点击上传头像">'+(userInfo.nickname||'用')[0]+'</div>';
+    }
+    html = avatarHtml +
+      '<div style="cursor:pointer;margin-bottom:4px;" onclick="editNickname()"><span class="nickname" id="displayNickname">'+escHtml(userInfo.nickname)+'</span> <span style="font-size:14px;color:var(--primary);">✎</span></div>'+
+      (userInfo.username ? '<div style="font-size:12px;color:#999;margin-bottom:8px;">账号: '+escHtml(userInfo.username)+'</div>' : '')+
+      '<button class="logout-btn" onclick="logout()">退出登录</button>'+
+      '<input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="uploadAvatar(this.files[0])">';
+    document.getElementById('statsCard').style.display = 'flex';
+    Promise.all([
+      api('/favorites', { page_size: 1 }).then(function(d) { document.getElementById('statFav').textContent = d.total; }).catch(function(){}),
+      api('/history', { page_size: 1 }).then(function(d) { document.getElementById('statHis').textContent = d.total; }).catch(function(){})
+    ]);
+    document.getElementById('statsCard').innerHTML = '<div class="stat-item"><div class="stat-num" id="statFav">-</div><div class="stat-label">收藏</div></div><div class="stat-item"><div class="stat-num" id="statHis">-</div><div class="stat-label">浏览历史</div></div>';
+  } else {
+    html = '<div class="avatar" style="background:#eee;line-height:80px;font-size:32px;">👤</div>'+
+      '<div class="nickname">未登录</div>'+
+      '<div style="font-size:12px;color:#999;margin-bottom:12px;">登录后同步收藏和浏览记录</div>'+
+      '<button class="login-btn" onclick="showLoginForm()">登录 / 注册</button>';
+    document.getElementById('statsCard').style.display = 'none';
+  }
+  document.getElementById('userCard').innerHTML = html;
+}
+
+function triggerAvatarUpload() {
+  document.getElementById('avatarInput').click();
+}
+
+function uploadAvatar(file) {
+  if (!file) return;
+  showToast('上传中...');
+  var formData = new FormData();
+  formData.append('file', file);
+  var token = localStorage.getItem('token');
+  fetch(BASE + '/upload/avatar', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token },
+    body: formData
+  }).then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.code !== 200) throw new Error(d.msg);
+    var userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+    userInfo.avatar = d.data.avatar;
+    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+    loadProfile();
+    showToast('头像已更新');
+  }).catch(function(e) {
+    showToast(e.message || '上传失败');
+  });
+}
+
+function editNickname() {
+  var userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+  var newName = prompt('修改昵称', userInfo.nickname || '');
+  if (newName && newName.trim()) {
+    newName = newName.trim();
+    var token = localStorage.getItem('token');
+    fetch(BASE + '/user/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ nickname: newName })
+    }).then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.code !== 200) throw new Error(d.msg);
+      var u = JSON.parse(localStorage.getItem('userInfo') || '{}');
+      u.nickname = newName;
+      localStorage.setItem('userInfo', JSON.stringify(u));
+      document.getElementById('displayNickname').textContent = newName;
+      showToast('昵称已更新');
+    }).catch(function(e) {
+      showToast(e.message || '更新失败');
+    });
+  }
+}
+
+function showLoginForm() {
+  var formHtml = '<div id="loginForm" style="padding:0 16px;">'+
+    '<div style="display:flex;margin-bottom:16px;border-bottom:2px solid #f0f0f0;">'+
+      '<div id="tabLogin" style="flex:1;text-align:center;padding:12px 0;color:#FF6B35;font-weight:700;border-bottom:2px solid #FF6B35;margin-bottom:-2px;cursor:pointer;" onclick="switchLoginTab(\"login\")">登录</div>'+
+      '<div id="tabRegister" style="flex:1;text-align:center;padding:12px 0;color:#999;cursor:pointer;" onclick="switchLoginTab(\"register\")">注册</div>'+
+    '</div>'+
+    '<div id="formLogin">'+
+      '<input id="loginUser" placeholder="账号" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:12px;font-size:14px;">'+
+      '<input id="loginPass" type="password" placeholder="密码" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:16px;font-size:14px;">'+
+      '<button onclick="doAccountLogin()" style="width:100%;padding:12px;background:#FF6B35;color:#fff;border:none;border-radius:20px;font-size:16px;cursor:pointer;">登录</button>'+
+    '</div>'+
+    '<div id="formRegister" style="display:none;">'+
+      '<input id="regUser" placeholder="账号 (2-20字符)" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:12px;font-size:14px;">'+
+      '<input id="regPass" type="password" placeholder="密码 (至少6位)" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:12px;font-size:14px;">'+
+      '<input id="regPass2" type="password" placeholder="确认密码" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:16px;font-size:14px;">'+
+      '<button onclick="doRegister()" style="width:100%;padding:12px;background:#FF6B35;color:#fff;border:none;border-radius:20px;font-size:16px;cursor:pointer;">注册</button>'+
+    '</div>'+
+    '<button onclick="closeLoginForm()" style="width:100%;padding:10px;background:#f5f5f5;border:none;border-radius:20px;margin-top:8px;font-size:14px;cursor:pointer;">取消</button>'+
+  '</div>';
+  document.getElementById('userCard').innerHTML = formHtml;
+}
+
+function switchLoginTab(tab) {
+  document.getElementById('tabLogin').style.cssText = tab==='login'?'flex:1;text-align:center;padding:12px 0;color:#FF6B35;font-weight:700;border-bottom:2px solid #FF6B35;margin-bottom:-2px;cursor:pointer;':'flex:1;text-align:center;padding:12px 0;color:#999;cursor:pointer;';
+  document.getElementById('tabRegister').style.cssText = tab==='register'?'flex:1;text-align:center;padding:12px 0;color:#FF6B35;font-weight:700;border-bottom:2px solid #FF6B35;margin-bottom:-2px;cursor:pointer;':'flex:1;text-align:center;padding:12px 0;color:#999;cursor:pointer;';
+  document.getElementById('formLogin').style.display = tab==='login'?'block':'none';
+  document.getElementById('formRegister').style.display = tab==='register'?'block':'none';
+}
+
+function closeLoginForm() { loadProfile(); }
+
+function doAccountLogin() {
+  var u = document.getElementById('loginUser').value.trim();
+  var p = document.getElementById('loginPass').value;
+  if (!u || !p) { showToast('请填写账号和密码'); return; }
+  api('/auth/login-password', 'POST', { username: u, password: p }).then(function(data) {
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('userInfo', JSON.stringify(data.user));
+    showToast('登录成功');
+    loadProfile();
+  }).catch(function(e) { showToast(e.message || '登录失败'); });
+}
+
+function doRegister() {
+  var u = document.getElementById('regUser').value.trim();
+  var p = document.getElementById('regPass').value;
+  var p2 = document.getElementById('regPass2').value;
+  if (!u || !p) { showToast('请填写账号和密码'); return; }
+  if (u.length < 2) { showToast('账号至少2个字符'); return; }
+  if (p.length < 6) { showToast('密码至少6位'); return; }
+  if (p !== p2) { showToast('两次密码输入不一致'); return; }
+  api('/auth/register', 'POST', { username: u, password: p }).then(function(data) {
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('userInfo', JSON.stringify(data.user));
+    showToast('注册成功');
+    loadProfile();
+  }).catch(function(e) { showToast(e.message || '注册失败'); });
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('userInfo');
+  showToast('已退出');
+  loadProfile();
+}
+
+function openFavHistory(type) {
+  if (!localStorage.getItem('token')) { showToast('请先登录'); return; }
+  var title = type === 'favorites' ? '我的收藏' : '浏览历史';
+  document.getElementById('detailContent').innerHTML = '<div class="loading">加载中...</div>';
+  previousTab = 'profile';
+  switchTab('detail');
+  // Override header title only (keep goBack handler from switchTab)
+  document.getElementById('header').innerHTML = '<span class="back-btn" onclick="goBack()">← 返回</span> '+title;
+  document.getElementById('detailBar').style.display = 'none';
+  api('/'+type, { page: 1, page_size: 50 }).then(function(data) {
+    var list = data.list || [];
+    var html = list.length ? list.map(function(item) {
+      var d = item.dish || item;
+      return '<div class="dish-row" onclick="openDetail('+d.id+')">'+
+        '<img class="dish-thumb" loading="lazy" src="'+fixImg(escHtml(d.cover_image))+'" onerror="this.style.opacity=0">'+
+        '<div class="dish-info"><div class="dish-name">'+escHtml(d.name)+'</div><div class="dish-meta">'+escHtml(d.cuisine_name)+' · ⭐ '+escHtml(d.difficulty)+'</div><div class="dish-taste">'+escHtml(d.taste)+'</div></div>'+
+        '</div>';
+    }).join('') : '<div class="empty-state">暂无记录</div>';
+    document.getElementById('detailContent').innerHTML = '<div style="padding-top:12px;">'+html+'</div>';
+  }).catch(function() {
+    document.getElementById('detailContent').innerHTML = '<div class="empty-state">加载失败</div>';
+  });
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ========== Init ==========
+loadIndex();
+</script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 const api = require('../../utils/api');
+const { resolveImage } = api;
 
 Page({
   data: {
     banners: [],
     cuisines: [],
-    recommends: [],
-    hotTags: []
+    recommends: []
   },
 
   onLoad() {
@@ -13,12 +13,12 @@ Page({
   },
 
   onPullDownRefresh() {
-    this.loadData().then(() => wx.stopPullDownRefresh());
+    this.loadData().finally(() => wx.stopPullDownRefresh());
   },
 
   loadData() {
     return Promise.all([
-      api.get('/dishes/hot').then(data => this.setData({ banners: data.slice(0, 5) })),
+      api.get('/dishes/hot').then(data => this.setData({ banners: data.slice(0, 5).map(d => { d.cover_image = resolveImage(d.cover_image); return d; }) })),
       api.get('/cuisines').then(data => this.setData({ cuisines: data })),
       api.get('/dishes/recommend').then(data => this.setData({ recommends: data })),
     ]).catch(() => {});
@@ -29,17 +29,26 @@ Page({
   },
 
   onCuisineTap(e) {
-    const id = e.currentTarget.dataset.id;
-    wx.switchTab({ url: `/pages/category/category?cuisine_id=${id}` });
+    const app = getApp();
+    app.globalData.selectedCuisine = e.currentTarget.dataset.id;
+    wx.switchTab({ url: '/pages/category/category' });
   },
 
   onDishTap(e) {
-    const id = e.currentTarget.dataset.id;
-    wx.navigateTo({ url: `/pages/detail/detail?id=${id}` });
+    const id = e.detail.id || e.currentTarget.dataset.id;
+    if (id) wx.navigateTo({ url: `/pages/detail/detail?id=${id}` });
+  },
+
+  onImageError() {
+    // Image failed to load - the gray background is sufficient
   },
 
   onQuickEntry(e) {
+    const app = getApp();
     const type = e.currentTarget.dataset.type;
-    wx.switchTab({ url: `/pages/category/category?type=${type}` });
+    if (app && app.globalData) {
+      app.globalData.categoryFilter = type;
+    }
+    wx.switchTab({ url: '/pages/category/category' });
   }
 });

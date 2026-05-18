@@ -1,26 +1,145 @@
-.page { padding-bottom: 20rpx; }
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
-.tabs {
-  white-space: nowrap; padding: 16rpx 24rpx; background: #fff;
-  border-bottom: 1rpx solid var(--border); position: sticky; top: 0; z-index: 10;
+.filter-banner {
+  background: linear-gradient(135deg, #FF6B35, #FF8C5A);
+  color: #fff; text-align: center; padding: 12rpx;
+  font-size: 26rpx; font-weight: 600;
+  flex-shrink: 0;
 }
-.tab {
-  display: inline-block; padding: 10rpx 28rpx; margin-right: 12rpx;
-  border-radius: 24rpx; font-size: 26rpx; background: var(--bg-lighter);
-  color: var(--primary);
+
+.container {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
 }
-.tab.active { background: var(--primary); color: #fff; }
+
+/* 左侧菜系面板 */
+.left-panel {
+  width: 180rpx;
+  background: #f8f8f8;
+  flex-shrink: 0;
+}
+
+.cuisine-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28rpx 8rpx;
+  position: relative;
+}
+
+.cuisine-item.active {
+  background: #fff;
+}
+
+.cuisine-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 15%;
+  height: 70%;
+  width: 6rpx;
+  background: #FF6B35;
+  border-radius: 0 3rpx 3rpx 0;
+}
+
+.cuisine-name {
+  font-size: 26rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+.cuisine-item.active .cuisine-name {
+  color: #FF6B35;
+  font-weight: 700;
+}
+
+.cuisine-count {
+  font-size: 20rpx;
+  color: #ccc;
+  margin-top: 4rpx;
+}
+
+.cuisine-item.active .cuisine-count {
+  color: #FF6B35;
+}
+
+/* 右侧菜品面板 */
+.right-panel {
+  flex: 1;
+  background: #fff;
+}
 
 .dish-row {
-  display: flex; gap: 16rpx; padding: 20rpx 24rpx; margin: 12rpx 24rpx;
-  background: #fff; border-radius: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+  display: flex;
+  gap: 16rpx;
+  padding: 20rpx 20rpx;
+  border-bottom: 1rpx solid #f5f5f5;
 }
-.dish-thumb { width: 180rpx; height: 140rpx; border-radius: 12rpx; background: #eee; flex-shrink: 0; }
-.dish-info { flex: 1; }
-.dish-name { font-size: 30rpx; font-weight: 600; margin-bottom: 6rpx; display: block; }
-.dish-meta { font-size: 22rpx; color: var(--text-light); margin-bottom: 2rpx; display: block; }
-.dish-taste { font-size: 22rpx; color: var(--primary); }
-.dish-counts { display: flex; flex-direction: column; justify-content: center; gap: 6rpx; font-size: 20rpx; color: var(--text-light); }
 
-.load-more { text-align: center; padding: 20rpx; color: var(--text-light); font-size: 24rpx; }
-.empty { text-align: center; padding: 100rpx 0; color: var(--text-light); }
+.dish-row:active {
+  background: #fafafa;
+}
+
+.dish-thumb {
+  width: 160rpx;
+  height: 120rpx;
+  border-radius: 10rpx;
+  background: #f0f0f0;
+  flex-shrink: 0;
+}
+
+.dish-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dish-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6rpx;
+}
+
+.dish-meta {
+  font-size: 22rpx;
+  color: #999;
+  margin-bottom: 4rpx;
+}
+
+.dish-taste {
+  font-size: 22rpx;
+  color: #FF6B35;
+}
+
+.dish-stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6rpx;
+  font-size: 20rpx;
+  color: #ccc;
+  flex-shrink: 0;
+}
+
+.load-more {
+  text-align: center;
+  padding: 24rpx;
+  color: #ccc;
+  font-size: 24rpx;
+}
+
+.empty {
+  text-align: center;
+  padding: 120rpx 0;
+  color: #ccc;
+  font-size: 26rpx;
+}

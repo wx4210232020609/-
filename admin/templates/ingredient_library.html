@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}食材库管理 - 管理后台{% endblock %}
+{% block content %}
+<h2>食材库管理</h2>
+
+{% if msg %}<div class="flash-msg flash-success">{{ msg }}</div>{% endif %}
+{% if error %}<div class="flash-msg flash-error">{{ error }}</div>{% endif %}
+
+<!-- 搜索和分类筛选 -->
+<div class="card" style="margin-top:16px;">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <form style="display:flex;gap:8px;flex:1;">
+            <input type="text" name="search" placeholder="搜索食材名..." value="{{ search or '' }}" style="max-width:250px;">
+            <select name="category" style="max-width:120px;">
+                <option value="">全部分类</option>
+                <option value="主料" {% if cat_filter == '主料' %}selected{% endif %}>主料</option>
+                <option value="辅料" {% if cat_filter == '辅料' %}selected{% endif %}>辅料</option>
+                <option value="调料" {% if cat_filter == '调料' %}selected{% endif %}>调料</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">筛选</button>
+            {% if search or cat_filter %}<a href="{{ url_for('admin.ingredient_library') }}" class="btn btn-sm">清除</a>{% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- 食材列表 -->
+<div class="card">
+    <table>
+        <thead>
+            <tr><th>ID</th><th>图片</th><th>名称</th><th>分类</th><th>简介</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.id }}</td>
+                <td>
+                    {% if item.image %}
+                    <img src="{{ item.image }}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;">
+                    {% else %}
+                    <span style="color:#ccc;">无图</span>
+                    {% endif %}
+                </td>
+                <td>{{ item.name }}</td>
+                <td><span class="badge badge-success">{{ item.category }}</span></td>
+                <td style="font-size:12px;color:#999;">{{ item.description or '-' }}</td>
+                <td onclick="event.stopPropagation();">
+                    <a href="{{ url_for('admin.edit_library_item', item_id=item.id) }}" class="btn btn-primary btn-sm" style="margin-right:4px;">编辑</a>
+                    <form method="post" action="{{ url_for('admin.delete_library_item', item_id=item.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定删除 {{ item.name }} 吗？')">删除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if total_pages > 1 %}
+    <div style="margin-top:12px;text-align:center;font-size:14px;color:#666;">
+      {% if page > 1 %}<a href="?page={{ page - 1 }}{% if search %}&search={{ search }}{% endif %}{% if cat_filter %}&category={{ cat_filter }}{% endif %}" class="btn btn-sm">上一页</a>{% endif %}
+      <span style="margin:0 12px;">第 {{ page }} / {{ total_pages }} 页 (共 {{ total }} 条)</span>
+      {% if page < total_pages %}<a href="?page={{ page + 1 }}{% if search %}&search={{ search }}{% endif %}{% if cat_filter %}&category={{ cat_filter }}{% endif %}" class="btn btn-sm">下一页</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- 添加食材 -->
+<h3 style="margin-top:20px;">添加食材</h3>
+<div class="card">
+    <form method="post" enctype="multipart/form-data">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <div class="form-group" style="flex:1;min-width:200px;">
+                <label>食材名称</label>
+                <input type="text" name="name" required style="max-width:300px;">
+            </div>
+            <div class="form-group" style="width:150px;">
+                <label>分类</label>
+                <select name="category" required>
+                    <option value="主料">主料</option>
+                    <option value="辅料">辅料</option>
+                    <option value="调料">调料</option>
+                </select>
+            </div>
+            <div class="form-group" style="width:200px;">
+                <label>食材图片</label>
+                <input type="file" name="image" accept="image/*" style="max-width:200px;">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>简介（可选）</label>
+            <input type="text" name="description" placeholder="如：郫县特产、三年陈酿" style="max-width:400px;">
+        </div>
+        <button type="submit" class="btn btn-primary">添加到食材库</button>
+    </form>
+</div>
+{% endblock %}

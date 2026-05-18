@@ -23,6 +23,7 @@ def get_favorites():
         'data': {
             'list': [f.to_dict() for f in favorites],
             'total': total,
+            'total_pages': (total + page_size - 1) // page_size,
             'page': page,
             'page_size': page_size
         }
@@ -60,14 +61,14 @@ def get_history():
     subquery = db.session.query(
         BrowseHistory.dish_id,
         db.func.max(BrowseHistory.created_at).label('max_created')
-    ).filter_by(user_id=g.current_user.id).group_by(BrowseHistory.dish_id).subquery()
+    ).filter(BrowseHistory.user_id == g.current_user.id).group_by(BrowseHistory.dish_id).subquery()
     query = BrowseHistory.query.join(
         subquery,
         db.and_(
             BrowseHistory.dish_id == subquery.c.dish_id,
             BrowseHistory.created_at == subquery.c.max_created
         )
-    ).filter_by(user_id=g.current_user.id)
+    ).filter(BrowseHistory.user_id == g.current_user.id)
     total = query.count()
     histories = query.order_by(BrowseHistory.created_at.desc()).offset(
         (page - 1) * page_size
@@ -77,6 +78,7 @@ def get_history():
         'data': {
             'list': [h.to_dict() for h in histories],
             'total': total,
+            'total_pages': (total + page_size - 1) // page_size,
             'page': page,
             'page_size': page_size
         }

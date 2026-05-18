@@ -1,0 +1,2 @@
+.page { padding: 16rpx 0; }
+.empty { text-align: center; padding: 120rpx 0; color: var(--text-light); }

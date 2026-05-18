@@ -1,32 +1,47 @@
 <view class="page">
-  <scroll-view class="tabs" scroll-x>
-    <view class="tab {{index === activeCuisine ? 'active' : ''}}"
-          wx:for="{{cuisines}}" wx:key="id"
-          bindtap="onCuisineTap" data-index="{{index}}">
-      <text>{{item.name}}</text>
-    </view>
-  </scroll-view>
-
-  <view class="dish-list">
-    <view class="dish-row" wx:for="{{dishes}}" wx:key="id"
-          bindtap="onDishTap" data-id="{{item.id}}">
-      <image class="dish-thumb" src="{{item.cover_image}}" mode="aspectFill" lazy-load />
-      <view class="dish-info">
-        <text class="dish-name">{{item.name}}</text>
-        <text class="dish-meta">{{item.cuisine_name}} · {{item.province}}</text>
-        <text class="dish-meta">⏱ {{item.cooking_time}}分钟 · ⭐ {{item.difficulty}}</text>
-        <text class="dish-taste">{{item.taste}}</text>
-      </view>
-      <view class="dish-counts">
-        <text>👁 {{item.view_count}}</text>
-        <text>❤️ {{item.fav_count}}</text>
-      </view>
-    </view>
+  <view class="filter-banner" wx:if="{{filterLabel}}">
+    <text>🔥 {{filterLabel}}精选</text>
   </view>
+  <view class="container">
+    <!-- 左侧菜系列表 -->
+    <scroll-view class="left-panel" scroll-y>
+      <view class="cuisine-item {{index === activeCuisine ? 'active' : ''}}"
+            wx:for="{{cuisines}}" wx:key="id"
+            bindtap="onCuisineTap" data-index="{{index}}">
+        <text class="cuisine-name">{{item.name}}</text>
+        <text class="cuisine-count">{{item.dish_count}}</text>
+      </view>
+    </scroll-view>
 
-  <view class="load-more" wx:if="{{loading}}">加载中...</view>
-  <view class="load-more" wx:if="{{noMore && dishes.length > 0}}">— 没有更多了 —</view>
-  <view class="empty" wx:if="{{!loading && dishes.length === 0}}">
-    <text>该菜系暂无菜谱，敬请期待</text>
+    <!-- 右侧菜品列表 -->
+    <scroll-view class="right-panel" scroll-y
+                 bindscrolltolower="onReachBottom"
+                 lower-threshold="100">
+      <view class="dish-list">
+        <view class="dish-row" wx:for="{{dishes}}" wx:key="id"
+              bindtap="onDishTap" data-id="{{item.id}}">
+          <image class="dish-thumb" src="{{item.cover_image}}" mode="aspectFill" lazy-load />
+          <view class="dish-info">
+            <text class="dish-name">{{item.name}}</text>
+            <text class="dish-meta">⏱ {{item.cooking_time}}分钟 · ⭐ {{item.difficulty}}</text>
+            <text class="dish-taste">{{item.taste}}</text>
+          </view>
+          <view class="dish-stats">
+            <text>👁 {{item.view_count}}</text>
+            <text>❤️ {{item.fav_count}}</text>
+          </view>
+        </view>
+
+        <view class="load-more" wx:if="{{loading}}">
+          <text>加载中...</text>
+        </view>
+        <view class="load-more" wx:elif="{{noMore && dishes.length > 0}}">
+          <text>— 没有更多了 —</text>
+        </view>
+        <view class="empty" wx:if="{{!loading && dishes.length === 0}}">
+          <text>该菜系暂无菜谱</text>
+        </view>
+      </view>
+    </scroll-view>
   </view>
 </view>

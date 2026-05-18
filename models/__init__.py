@@ -5,6 +5,7 @@ db = SQLAlchemy()
 from models.cuisine import Cuisine
 from models.dish import Dish
 from models.ingredient import Ingredient
+from models.ingredient_library import IngredientLibrary
 from models.step import Step
 from models.user import User
 from models.favorite import Favorite

@@ -19,6 +19,7 @@ class Dish(db.Model):
     like_count = db.Column(db.Integer, default=0)
     fav_count = db.Column(db.Integer, default=0)
     status = db.Column(db.String(10), default='上架', comment='上架/下架')
+    is_featured = db.Column(db.Boolean, default=False, comment='是否推荐')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -26,6 +27,12 @@ class Dish(db.Model):
                                   order_by='Ingredient.sort_order')
     steps = db.relationship('Step', backref='dish', lazy='dynamic',
                             order_by='Step.step_number')
+
+    __table_args__ = (
+        db.Index('idx_dish_cuisine_status', 'cuisine_id', 'status'),
+        db.Index('idx_dish_name', 'name'),
+        db.Index('idx_dish_status_views', 'status', 'view_count'),
+    )
 
     def to_dict(self):
         return {
@@ -44,6 +51,7 @@ class Dish(db.Model):
             'like_count': self.like_count,
             'fav_count': self.fav_count,
             'status': self.status,
+            'is_featured': self.is_featured,
             'created_at': self.created_at.isoformat() if self.created_at else ''
         }
 

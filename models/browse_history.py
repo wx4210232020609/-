@@ -12,6 +12,10 @@ class BrowseHistory(db.Model):
 
     dish = db.relationship('Dish')
 
+    __table_args__ = (
+        db.Index('idx_history_user', 'user_id', 'dish_id'),
+    )
+
     def to_dict(self):
         return {
             'id': self.id,

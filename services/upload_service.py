@@ -17,9 +17,17 @@ def save_upload(file, upload_folder, allowed_extensions):
     filename = f"{uuid.uuid4().hex}.{ext}"
     filepath = os.path.join(upload_folder, filename)
 
-    img = Image.open(file)
-    img.thumbnail(MAX_THUMB_SIZE)
-    img.save(filepath, quality=85)
+    try:
+        img = Image.open(file)
+        img.thumbnail(MAX_THUMB_SIZE)
+        ext_lower = ext.lower()
+        if ext_lower in ('jpg', 'jpeg', 'webp'):
+            img.save(filepath, quality=85)
+        else:
+            img.save(filepath)
+        img.close()
+    except Exception:
+        return None, '图片处理失败，请确认文件是有效图片'
 
     return f'/static/uploads/{filename}', None
 
@@ -27,6 +35,9 @@ def save_upload(file, upload_folder, allowed_extensions):
 def delete_upload(filepath_relative, upload_folder):
     if not filepath_relative:
         return
-    full_path = os.path.join(upload_folder, os.path.basename(filepath_relative))
-    if os.path.exists(full_path):
-        os.remove(full_path)
+    try:
+        full_path = os.path.join(upload_folder, os.path.basename(filepath_relative))
+        if os.path.exists(full_path):
+            os.remove(full_path)
+    except (PermissionError, OSError):
+        pass

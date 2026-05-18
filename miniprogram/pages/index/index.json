@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "全国特色菜",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "dish-card": "/components/dish-card/dish-card"
+  }
 }

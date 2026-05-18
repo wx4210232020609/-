@@ -2,6 +2,7 @@
 {% block title %}数据面板 - 管理后台{% endblock %}
 {% block content %}
 <h2>数据面板</h2>
+{% if msg %}<div class="flash-msg flash-success">{{ msg }}</div>{% endif %}
 <div class="grid-2" style="margin-top:20px;">
     <div class="card">
         <div class="stat-num">{{ dish_count }}</div>
@@ -18,6 +19,25 @@
     <div class="card">
         <div class="stat-num">{{ user_count }}</div>
         <div class="stat-label">注册用户</div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+            <div style="font-size:18px;font-weight:600;">今日推荐</div>
+            <div style="color:#999;font-size:14px;margin-top:4px;">
+                当前推荐 <span style="color:#FF6B35;font-weight:600;">{{ featured_count }}</span> 道菜
+            </div>
+        </div>
+        <form method="post" action="{{ url_for('admin.refresh_recommend') }}">
+            <button type="submit" class="btn btn-primary" style="font-size:16px;padding:12px 32px;">
+                🔄 一键刷新推荐
+            </button>
+        </form>
+    </div>
+    <div style="margin-top:12px;color:#999;font-size:12px;">
+        点击后随机抽取 8 道上架菜谱作为今日推荐，小程序首页"今日推荐"专区将展示这些菜品
     </div>
 </div>
 {% endblock %}
