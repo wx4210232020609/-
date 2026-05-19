@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from models import db
 
 
@@ -20,8 +20,8 @@ class Dish(db.Model):
     fav_count = db.Column(db.Integer, default=0)
     status = db.Column(db.String(10), default='上架', comment='上架/下架')
     is_featured = db.Column(db.Boolean, default=False, comment='是否推荐')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     ingredients = db.relationship('Ingredient', backref='dish', lazy='dynamic',
                                   order_by='Ingredient.sort_order')

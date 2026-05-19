@@ -29,7 +29,7 @@ def get_dish_list(cuisine_id=None, page=1, page_size=20, sort=None):
 
 
 def get_dish_detail(dish_id, user=None):
-    dish = Dish.query.get(dish_id)
+    dish = db.session.get(Dish, dish_id)
     if not dish or dish.status != '上架':
         return None
 

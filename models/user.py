@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from models import db
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -12,8 +12,8 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=True, comment='密码哈希')
     nickname = db.Column(db.String(100), default='微信用户', comment='昵称')
     avatar = db.Column(db.String(500), default='', comment='头像')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    last_login = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    last_login = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)

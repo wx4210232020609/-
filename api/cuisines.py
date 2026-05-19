@@ -1,5 +1,6 @@
 from flask import jsonify, request
 from api import api_bp
+from models import db
 from models.cuisine import Cuisine
 from services.cache import cache_get, cache_set
 
@@ -18,7 +19,7 @@ def get_cuisines():
 
 @api_bp.route('/cuisines/<int:cuisine_id>', methods=['GET'])
 def get_cuisine(cuisine_id):
-    cuisine = Cuisine.query.get(cuisine_id)
+    cuisine = db.session.get(Cuisine, cuisine_id)
     if not cuisine:
         return jsonify({'code': 404, 'msg': '菜系不存在'}), 404
     return jsonify({

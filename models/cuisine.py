@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from models import db
 
 
@@ -11,7 +11,7 @@ class Cuisine(db.Model):
     description = db.Column(db.String(500), default='', comment='菜系简介')
     icon = db.Column(db.String(200), default='', comment='图标')
     sort_order = db.Column(db.Integer, default=0, comment='排序')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     dishes = db.relationship('Dish', backref='cuisine', lazy='dynamic')
 

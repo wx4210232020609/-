@@ -42,11 +42,12 @@ Page({
     this.setData({ loading: true });
     api.get('/search', { q: this.data.keyword.trim(), page: this.data.page, page_size: 10 })
       .then(data => {
-        const list = this.data.page === 1 ? data.list : [...this.data.results, ...data.list];
+        const list = data.list || [];
+        const results = this.data.page === 1 ? list : [...this.data.results, ...list];
         this.setData({
-          results: list,
+          results: results,
           loading: false,
-          noMore: this.data.page >= data.total_pages
+          noMore: this.data.page >= (data.total_pages || 1)
         });
       }).catch(() => {
         this.setData({ loading: false, page: Math.max(1, this.data.page - 1) });

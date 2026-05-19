@@ -16,7 +16,7 @@ const getStaticBase = () => {
 const resolveImage = (path) => {
   if (!path) return '';
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
-  if (path.startsWith('/static/')) {
+  if (path.startsWith('/')) {
     return getStaticBase() + path;
   }
   return path;
@@ -34,7 +34,7 @@ const request = (url, method = 'GET', data = {}) => {
       data,
       header: {
         'Content-Type': 'application/json',
-        'Authorization': token ? 'Bearer ' + token : ''
+        ...(token ? { 'Authorization': 'Bearer ' + token } : {})
       },
       success(res) {
         // 自动刷新 token
@@ -55,7 +55,7 @@ const request = (url, method = 'GET', data = {}) => {
         }
       },
       fail(err) {
-        reject(new Error('网络请求失败'));
+        reject(new Error(err.errMsg || '网络请求失败'));
       }
     });
   });

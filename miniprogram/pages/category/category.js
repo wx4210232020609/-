@@ -78,9 +78,9 @@ Page({
     if (this.data.sortMode) params.sort = this.data.sortMode;
 
     return api.get('/dishes', params).then(data => {
-      data.list.forEach(d => { d.cover_image = resolveImage(d.cover_image); });
+      (data.list || []).forEach(d => { d.cover_image = resolveImage(d.cover_image); });
       this.setData({
-        dishes: this.data.page === 1 ? data.list : [...this.data.dishes, ...data.list],
+        dishes: this.data.page === 1 ? (data.list || []) : [...this.data.dishes, ...(data.list || [])],
         totalPages: data.total_pages,
         loading: false,
         noMore: this.data.page >= data.total_pages

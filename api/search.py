@@ -23,8 +23,9 @@ def search_ingredients():
 def search():
     q = request.args.get('q', '').strip()
     page = request.args.get('page', 1, type=int)
-    page_size = request.args.get('page_size', 20, type=int)
+    page_size = min(request.args.get('page_size', 20, type=int), 50)
     ingredients = request.args.get('ingredients', '').strip()
+    q = q[:100] if len(q) > 100 else q  # 限制搜索词长度
 
     if not q and not ingredients:
         return jsonify({'code': 200, 'data': {'list': [], 'total': 0}})

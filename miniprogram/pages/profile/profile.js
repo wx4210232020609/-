@@ -12,6 +12,9 @@ Page({
 
     showNickModal: false,
     editNickname: '',
+    showPwdModal: false,
+    oldPassword: '',
+    newPassword: '',
     saving: false
   },
 
@@ -50,8 +53,8 @@ Page({
 
   loadCounts() {
     Promise.all([
-      api.get('/favorites', { page_size: 1 }).then(d => this.setData({ favoritesCount: d.total })),
-      api.get('/history', { page_size: 1 }).then(d => this.setData({ historyCount: d.total }))
+      api.get('/favorites', { page_size: 1 }).then(d => this.setData({ favoritesCount: d.total || 0 })),
+      api.get('/history', { page_size: 1 }).then(d => this.setData({ historyCount: d.total || 0 }))
     ]).catch(() => {});
   },
 
@@ -188,14 +191,13 @@ Page({
             const avatarPath = data.data.avatar;
             const fullAvatar = avatarPath.startsWith('http') ? avatarPath : staticBase + avatarPath;
 
-            // 更新本地 userInfo
-            const userInfo = this.data.userInfo;
-            userInfo.avatar = fullAvatar;
+            // 更新本地 userInfo（避免直接 mutation）
+            const userInfo = { ...this.data.userInfo, avatar: fullAvatar };
             wx.setStorageSync('userInfo', userInfo);
             if (app && app.globalData) {
               app.globalData.userInfo = userInfo;
             }
-            this.setData({ userInfo: userInfo });
+            this.setData({ userInfo });
             wx.showToast({ title: '头像已更新', icon: 'success' });
           } else {
             wx.showToast({ title: data.msg || '上传失败', icon: 'none' });
@@ -226,34 +228,40 @@ Page({
   },
 
   onChangePassword() {
-    wx.showModal({
-      title: '修改密码',
-      content: '请输入旧密码和新密码',
-      editable: true,
-      placeholderText: '旧密码',
-      success: (res1) => {
-        if (!res1.confirm || !res1.content) return;
-        wx.showModal({
-          title: '输入新密码',
-          editable: true,
-          placeholderText: '至少6位新密码',
-          success: (res2) => {
-            if (!res2.confirm || !res2.content) return;
-            if (res2.content.length < 6) {
-              wx.showToast({ title: '新密码至少6位', icon: 'none' });
-              return;
-            }
-            api.put('/user/password', {
-              old_password: res1.content,
-              new_password: res2.content
-            }).then(() => {
-              wx.showToast({ title: '密码修改成功', icon: 'success' });
-            }).catch(err => {
-              wx.showToast({ title: err.message || '修改失败', icon: 'none' });
-            });
-          }
-        });
-      }
+    this.setData({ showPwdModal: true, oldPassword: '', newPassword: '' });
+  },
+
+  onPwdOldInput(e) {
+    this.setData({ oldPassword: e.detail.value });
+  },
+
+  onPwdNewInput(e) {
+    this.setData({ newPassword: e.detail.value });
+  },
+
+  onClosePwdModal() {
+    this.setData({ showPwdModal: false });
+  },
+
+  onSavePassword() {
+    const oldPwd = this.data.oldPassword.trim();
+    const newPwd = this.data.newPassword.trim();
+    if (!oldPwd || !newPwd) {
+      wx.showToast({ title: '请填写旧密码和新密码', icon: 'none' });
+      return;
+    }
+    if (newPwd.length < 6) {
+      wx.showToast({ title: '新密码至少6位', icon: 'none' });
+      return;
+    }
+    this.setData({ saving: true });
+    api.put('/user/password', { old_password: oldPwd, new_password: newPwd }).then(() => {
+      wx.showToast({ title: '密码修改成功', icon: 'success' });
+      this.onClosePwdModal();
+    }).catch(err => {
+      wx.showToast({ title: err.message || '修改失败', icon: 'none' });
+    }).finally(() => {
+      this.setData({ saving: false });
     });
   },
 

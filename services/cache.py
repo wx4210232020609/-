@@ -80,7 +80,7 @@ def rate_limit(key, max_count=10, window=60):
 
 
 def is_liked(user_id, dish_id):
-    """检查用户是否在60秒内点过赞"""
+    """检查用户是否在60秒内点过赞（使用原子 SETNX 避免竞态）"""
     try:
         r = _redis()
         key = f'like:{user_id}:{dish_id}'
@@ -90,10 +90,11 @@ def is_liked(user_id, dish_id):
 
 
 def mark_liked(user_id, dish_id, ttl=60):
-    """标记用户已点赞（去重）"""
+    """标记用户已点赞，返回 True 表示首次标记（原子操作）"""
     try:
         r = _redis()
         key = f'like:{user_id}:{dish_id}'
-        r.setex(key, ttl, '1')
+        # SET key value NX EX ttl → 原子操作，成功返回 True 表示首次
+        return r.set(key, '1', nx=True, ex=ttl) or False
     except (redis.RedisError, OSError):
-        pass
+        return True  # Redis 不可用时放行

@@ -85,7 +85,7 @@ def _render_library(flash='', flash_type='msg'):
 @admin_bp.route('/ingredient-library/<int:item_id>/edit', methods=['GET', 'POST'])
 @admin_login_required
 def edit_library_item(item_id):
-    item = IngredientLibrary.query.get(item_id)
+    item = db.session.get(IngredientLibrary, item_id)
     if not item:
         return redirect(url_for('admin.ingredient_library'))
 
@@ -116,7 +116,7 @@ def edit_library_item(item_id):
 @admin_bp.route('/ingredient-library/<int:item_id>/delete', methods=['POST'])
 @admin_login_required
 def delete_library_item(item_id):
-    item = IngredientLibrary.query.get(item_id)
+    item = db.session.get(IngredientLibrary, item_id)
     if item:
         if item.image:
             delete_upload(item.image, current_app.config['UPLOAD_FOLDER'])
@@ -227,7 +227,7 @@ def users():
 @admin_bp.route('/users/<int:user_id>/edit', methods=['GET', 'POST'])
 @admin_login_required
 def edit_user(user_id):
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
     if not user:
         return redirect(url_for('admin.users'))
 
@@ -268,7 +268,7 @@ def edit_user(user_id):
 @admin_bp.route('/users/<int:user_id>/delete', methods=['POST'])
 @admin_login_required
 def delete_user(user_id):
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
     if user:
         # 删除关联数据
         Favorite.query.filter_by(user_id=user_id).delete()
@@ -333,8 +333,11 @@ def cuisines():
 @admin_bp.route('/cuisines/<int:cuisine_id>/delete', methods=['POST'])
 @admin_login_required
 def delete_cuisine(cuisine_id):
-    cuisine = Cuisine.query.get(cuisine_id)
+    cuisine = db.session.get(Cuisine, cuisine_id)
     if cuisine:
+        dish_count = Dish.query.filter_by(cuisine_id=cuisine_id).count()
+        if dish_count > 0:
+            return redirect(url_for('admin.cuisines', error=f'菜系「{cuisine.name}」下有 {dish_count} 道菜谱，请先删除或迁移菜谱'))
         db.session.delete(cuisine)
         db.session.commit()
     return redirect(url_for('admin.cuisines'))
@@ -343,7 +346,7 @@ def delete_cuisine(cuisine_id):
 @admin_bp.route('/cuisines/<int:cuisine_id>/edit', methods=['GET', 'POST'])
 @admin_login_required
 def edit_cuisine(cuisine_id):
-    cuisine = Cuisine.query.get(cuisine_id)
+    cuisine = db.session.get(Cuisine, cuisine_id)
     if not cuisine:
         return redirect(url_for('admin.cuisines'))
 
@@ -380,7 +383,7 @@ def dishes():
         name = request.form.get('name', '')
         cuisine_id = request.form.get('cuisine_id', type=int)
         if name and cuisine_id:
-            cuisine = Cuisine.query.get(cuisine_id)
+            cuisine = db.session.get(Cuisine, cuisine_id)
             dish = Dish(
                 name=name,
                 cuisine_id=cuisine_id,
@@ -494,7 +497,7 @@ def dishes():
 @admin_bp.route('/dishes/<int:dish_id>/edit', methods=['GET', 'POST'])
 @admin_login_required
 def edit_dish(dish_id):
-    dish = Dish.query.get(dish_id)
+    dish = db.session.get(Dish, dish_id)
     if not dish:
         return redirect(url_for('admin.dishes'))
 
@@ -502,7 +505,7 @@ def edit_dish(dish_id):
         dish.name = request.form.get('name', dish.name)
         cuisine_id = request.form.get('cuisine_id', type=int)
         if cuisine_id:
-            cuisine = Cuisine.query.get(cuisine_id)
+            cuisine = db.session.get(Cuisine, cuisine_id)
             dish.cuisine_id = cuisine_id
             dish.province = cuisine.province if cuisine else dish.province
         dish.cooking_time = request.form.get('cooking_time', dish.cooking_time, type=int)
@@ -593,7 +596,7 @@ def edit_dish(dish_id):
 @admin_bp.route('/dishes/<int:dish_id>/toggle', methods=['POST'])
 @admin_login_required
 def toggle_dish(dish_id):
-    dish = Dish.query.get(dish_id)
+    dish = db.session.get(Dish, dish_id)
     if dish:
         dish.status = '下架' if dish.status == '上架' else '上架'
         db.session.add(dish)
@@ -604,7 +607,7 @@ def toggle_dish(dish_id):
 @admin_bp.route('/dishes/<int:dish_id>/delete', methods=['POST'])
 @admin_login_required
 def delete_dish(dish_id):
-    dish = Dish.query.get(dish_id)
+    dish = db.session.get(Dish, dish_id)
     if dish:
         if dish.cover_image:
             delete_upload(dish.cover_image, current_app.config['UPLOAD_FOLDER'])

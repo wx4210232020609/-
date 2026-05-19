@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from models import db
 
 
@@ -8,11 +8,12 @@ class Favorite(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     dish_id = db.Column(db.Integer, db.ForeignKey('dishes.id'), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     dish = db.relationship('Dish')
 
     __table_args__ = (
+        db.UniqueConstraint('user_id', 'dish_id', name='uq_fav_user_dish'),
         db.Index('idx_fav_user', 'user_id', 'dish_id'),
     )
 

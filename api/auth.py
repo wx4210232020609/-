@@ -71,7 +71,10 @@ def login():
         return jsonify({'code': 400, 'msg': '缺少登录凭证code'}), 400
 
     config = current_app.config
-    wx_data, error = wechat_login(code, config['WECHAT_APPID'], config['WECHAT_SECRET'])
+    try:
+        wx_data, error = wechat_login(code, config['WECHAT_APPID'], config['WECHAT_SECRET'])
+    except Exception:
+        return jsonify({'code': 500, 'msg': '微信服务暂不可用，请稍后重试'}), 500
 
     if error:
         if config['WECHAT_APPID'] == 'your-appid':
@@ -105,7 +108,10 @@ def bind_wechat():
         return jsonify({'code': 400, 'msg': '已绑定过微信号'}), 400
 
     config = current_app.config
-    wx_data, error = wechat_login(code, config['WECHAT_APPID'], config['WECHAT_SECRET'])
+    try:
+        wx_data, error = wechat_login(code, config['WECHAT_APPID'], config['WECHAT_SECRET'])
+    except Exception:
+        return jsonify({'code': 500, 'msg': '微信服务暂不可用，请稍后重试'}), 500
 
     if error:
         if config['WECHAT_APPID'] == 'your-appid':

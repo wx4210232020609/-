@@ -256,9 +256,13 @@ def semantic_search(query, top_k=8):
     # 排序取 top_k
     sorted_ids = sorted(merged.items(), key=lambda x: x[1], reverse=True)[:top_k]
 
+    # 批量加载 dish，避免 N+1
+    dish_ids = [did for did, _ in sorted_ids]
+    dishes_map = {d.id: d for d in Dish.query.filter(Dish.id.in_(dish_ids)).all()}
+
     results = []
     for dish_id, score in sorted_ids:
-        dish = Dish.query.get(dish_id)
+        dish = dishes_map.get(dish_id)
         if dish and dish.status == '上架':
             results.append({
                 'id': dish.id, 'name': dish.name,

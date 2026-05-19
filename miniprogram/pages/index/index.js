@@ -25,9 +25,16 @@ Page({
 
   loadData() {
     return Promise.all([
-      api.get('/dishes/hot').then(data => this.setData({ banners: data.slice(0, 5).map(d => { d.cover_image = resolveImage(d.cover_image); return d; }) })),
+      api.get('/dishes/hot').then(data => {
+        const list = Array.isArray(data) ? data : (data.list || []);
+        this.setData({ banners: list.slice(0, 5).map(d => { d.cover_image = resolveImage(d.cover_image); return d; }) });
+      }),
       api.get('/cuisines').then(data => this.setData({ cuisines: data })),
-      api.get('/dishes/recommend').then(data => this.setData({ recommends: data })),
+      api.get('/dishes/recommend').then(data => {
+        const list = data.list || data;
+        (Array.isArray(list) ? list : []).forEach(d => { d.cover_image = resolveImage(d.cover_image); });
+        this.setData({ recommends: list });
+      }),
     ]).catch(() => {});
   },
 
@@ -37,7 +44,9 @@ Page({
 
   onCuisineTap(e) {
     const app = getApp();
-    app.globalData.selectedCuisine = e.currentTarget.dataset.id;
+    if (app && app.globalData) {
+      app.globalData.selectedCuisine = e.currentTarget.dataset.id;
+    }
     wx.switchTab({ url: '/pages/category/category' });
   },
 

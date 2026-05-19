@@ -16,6 +16,17 @@ def create_app():
     init_app(app)
     Config.init_app(app)
 
+    # 预热 AI 菜谱搜索索引（后台线程，不阻塞启动）
+    import threading
+    def _warm():
+        try:
+            from services.ai_service import init_recipe_index
+            init_recipe_index()
+            app.logger.info('[启动] AI 搜索索引已预热')
+        except Exception:
+            pass
+    threading.Thread(target=_warm, daemon=True).start()
+
     @app.route('/static/uploads/<filename>')
     def uploaded_file(filename):
         filepath = safe_join(app.config['UPLOAD_FOLDER'], filename)

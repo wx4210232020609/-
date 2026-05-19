@@ -20,17 +20,29 @@ def wechat_login(code, appid, secret):
 
 
 def get_or_create_user(openid, nickname='微信用户', avatar=''):
+    from datetime import timezone
     user = User.query.filter_by(openid=openid).first()
     if user:
-        user.last_login = datetime.utcnow()
-        # 只在用户未自定义昵称时更新（首次微信登录或昵称仍为默认值时）
+        user.last_login = datetime.now(timezone.utc)
         if user.nickname == '微信用户' or not user.nickname:
             user.nickname = nickname
-        # 只在用户无头像时更新
         if not user.avatar and avatar:
             user.avatar = avatar
+        db.session.add(user)
+        db.session.commit()
+        return user
     else:
         user = User(openid=openid, nickname=nickname, avatar=avatar)
-    db.session.add(user)
-    db.session.commit()
-    return user
+        db.session.add(user)
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            # 并发时另一个请求可能已创建同 openid 用户，重新查询
+            user = User.query.filter_by(openid=openid).first()
+            if user:
+                user.last_login = datetime.now(timezone.utc)
+                db.session.commit()
+                return user
+            raise
+        return user

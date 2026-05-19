@@ -14,7 +14,7 @@
         <text class="edit-icon">✎</text>
       </view>
       <text class="account-info" wx:if="{{userInfo.username}}">账号: {{userInfo.username}}</text>
-      <text class="bind-tip" wx:if="{{!userInfo.has_wechat}}" bindtap="onBindWechat">
+      <text class="bind-tip" wx:if="{{userInfo && !userInfo.has_wechat}}" bindtap="onBindWechat">
         ⚡ 点击绑定微信号
       </text>
       <button class="logout-btn" bindtap="onLogout">退出登录</button>
@@ -76,6 +76,21 @@
     <view class="modal-btns">
       <button class="modal-btn cancel" bindtap="onCloseNickModal">取消</button>
       <button class="modal-btn confirm" bindtap="onSaveNickname" loading="{{saving}}">保存</button>
+    </view>
+  </view>
+</view>
+
+<!-- 修改密码弹窗 -->
+<view class="modal-mask" wx:if="{{showPwdModal}}" catchtap="onClosePwdModal">
+  <view class="modal-content" catchtap="noop">
+    <text class="modal-title">修改密码</text>
+    <input class="modal-input" placeholder="旧密码" value="{{oldPassword}}"
+           bindinput="onPwdOldInput" password maxlength="30" focus="{{showPwdModal}}" />
+    <input class="modal-input" placeholder="至少6位新密码" value="{{newPassword}}"
+           bindinput="onPwdNewInput" password maxlength="30" />
+    <view class="modal-btns">
+      <button class="modal-btn cancel" bindtap="onClosePwdModal">取消</button>
+      <button class="modal-btn confirm" bindtap="onSavePassword" loading="{{saving}}">保存</button>
     </view>
   </view>
 </view>

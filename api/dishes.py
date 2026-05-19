@@ -6,7 +6,7 @@ from models import db
 from services.dish_service import (
     get_dish_list, get_dish_detail, get_recommend_dishes, get_hot_dishes
 )
-from services.cache import cache_get, cache_set, cache_delete, is_liked, mark_liked
+from services.cache import cache_get, cache_set, cache_delete, mark_liked
 from sqlalchemy import text
 
 
@@ -49,12 +49,12 @@ def dish_detail(dish_id):
 @api_bp.route('/dishes/<int:dish_id>/like', methods=['POST'])
 @login_required
 def like_dish(dish_id):
-    dish = Dish.query.get(dish_id)
+    dish = db.session.get(Dish, dish_id)
     if not dish or dish.status != '上架':
         return jsonify({'code': 404, 'msg': '菜谱不存在'}), 404
 
-    # Redis 去重：60秒内同一用户重复点赞拦截
-    if is_liked(g.current_user.id, dish_id):
+    # 原子去重：SETNX 一次完成检查+标记，避免竞态条件
+    if not mark_liked(g.current_user.id, dish_id, ttl=60):
         return jsonify({'code': 200, 'data': {'like_count': dish.like_count}, 'msg': '已点赞'})
 
     # 原子更新 like_count
@@ -62,7 +62,6 @@ def like_dish(dish_id):
         text('UPDATE dishes SET like_count = like_count + 1 WHERE id = :id'),
         {'id': dish_id}
     )
-    mark_liked(g.current_user.id, dish_id, ttl=60)
     db.session.commit()
     db.session.refresh(dish)
 
