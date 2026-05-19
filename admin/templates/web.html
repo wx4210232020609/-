@@ -786,6 +786,7 @@ function loadProfile() {
       '<div style="cursor:pointer;margin-bottom:4px;" onclick="editNickname()"><span class="nickname" id="displayNickname">'+escHtml(userInfo.nickname)+'</span> <span style="font-size:14px;color:var(--primary);">✎</span></div>'+
       (userInfo.username ? '<div style="font-size:12px;color:#999;margin-bottom:8px;">账号: '+escHtml(userInfo.username)+'</div>' : '')+
       '<button class="logout-btn" onclick="logout()">退出登录</button>'+
+      (userInfo.username ? '<button class="logout-btn" onclick="changePassword()" style="margin-top:4px;">修改密码</button>' : '')+
       '<input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="uploadAvatar(this.files[0])">';
     document.getElementById('statsCard').style.display = 'flex';
     Promise.all([
@@ -913,6 +914,23 @@ function doRegister() {
   }).catch(function(e) { showToast(e.message || '注册失败'); });
 }
 
+function changePassword() {
+  var oldPw = prompt('请输入旧密码：');
+  if (!oldPw) return;
+  var newPw = prompt('请输入新密码（至少6位）：');
+  if (!newPw || newPw.length < 6) { showToast('新密码至少6位'); return; }
+  var token = localStorage.getItem('token');
+  fetch(BASE + '/user/password', {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+    body: JSON.stringify({old_password: oldPw, new_password: newPw})
+  }).then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.code === 200) { showToast('密码修改成功'); }
+    else { showToast(d.msg || '修改失败'); }
+  }).catch(function() { showToast('修改失败'); });
+}
+
 function logout() {
   localStorage.removeItem('token');
   localStorage.removeItem('userInfo');
@@ -923,14 +941,15 @@ function logout() {
 function openFavHistory(type) {
   if (!localStorage.getItem('token')) { showToast('请先登录'); return; }
   var title = type === 'favorites' ? '我的收藏' : '浏览历史';
+  var isHistory = type === 'history';
   document.getElementById('detailContent').innerHTML = '<div class="loading">加载中...</div>';
   previousTab = 'profile';
   switchTab('detail');
-  // Override header title only (keep goBack handler from switchTab)
   document.getElementById('header').innerHTML = '<span class="back-btn" onclick="goBack()">← 返回</span> '+title;
   document.getElementById('detailBar').style.display = 'none';
   api('/'+type, { page: 1, page_size: 50 }).then(function(data) {
     var list = data.list || [];
+    var clearBtn = isHistory && list.length > 0 ? '<div style="text-align:right;padding:8px 16px;"><span onclick="clearHistory()" style="color:#e74c3c;font-size:14px;cursor:pointer;">🗑 清空记录</span></div>' : '';
     var html = list.length ? list.map(function(item) {
       var d = item.dish || item;
       return '<div class="dish-row" onclick="openDetail('+d.id+')">'+
@@ -938,9 +957,21 @@ function openFavHistory(type) {
         '<div class="dish-info"><div class="dish-name">'+escHtml(d.name)+'</div><div class="dish-meta">'+escHtml(d.cuisine_name)+' · ⭐ '+escHtml(d.difficulty)+'</div><div class="dish-taste">'+escHtml(d.taste)+'</div></div>'+
         '</div>';
     }).join('') : '<div class="empty-state">暂无记录</div>';
-    document.getElementById('detailContent').innerHTML = '<div style="padding-top:12px;">'+html+'</div>';
+    document.getElementById('detailContent').innerHTML = clearBtn + '<div style="padding-top:4px;">'+html+'</div>';
   }).catch(function() {
     document.getElementById('detailContent').innerHTML = '<div class="empty-state">加载失败</div>';
+  });
+}
+
+function clearHistory() {
+  if (!confirm('确定要清空所有浏览记录吗？')) return;
+  var token = localStorage.getItem('token');
+  fetch(BASE + '/history', {
+    method: 'DELETE',
+    headers: {'Authorization': 'Bearer ' + token}
+  }).then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.code === 200) { showToast('已清空'); openFavHistory('history'); }
   });
 }
 

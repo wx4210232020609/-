@@ -179,3 +179,27 @@ def update_profile():
     db.session.add(g.current_user)
     db.session.commit()
     return jsonify({'code': 200, 'data': g.current_user.to_dict(), 'msg': '更新成功'})
+
+
+@api_bp.route('/user/password', methods=['PUT'])
+@login_required
+def change_password():
+    """修改密码"""
+    data = request.get_json() or {}
+    old_pw = data.get('old_password', '')
+    new_pw = data.get('new_password', '')
+
+    if not old_pw or not new_pw:
+        return jsonify({'code': 400, 'msg': '请填写旧密码和新密码'}), 400
+    if len(new_pw) < 6:
+        return jsonify({'code': 400, 'msg': '新密码至少6位'}), 400
+
+    if not g.current_user.password_hash:
+        return jsonify({'code': 400, 'msg': '当前账号未设置密码（仅微信登录），请先绑定账号'}), 400
+    if not g.current_user.check_password(old_pw):
+        return jsonify({'code': 400, 'msg': '旧密码错误'}), 400
+
+    g.current_user.set_password(new_pw)
+    db.session.add(g.current_user)
+    db.session.commit()
+    return jsonify({'code': 200, 'msg': '密码修改成功'})

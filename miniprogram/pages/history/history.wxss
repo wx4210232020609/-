@@ -1,2 +1,4 @@
 .page { padding: 16rpx 0; }
+.clear-bar { text-align: right; padding: 8rpx 24rpx 16rpx; }
+.clear-btn { font-size: 26rpx; color: #e74c3c; padding: 8rpx 16rpx; }
 .empty { text-align: center; padding: 120rpx 0; color: var(--text-light); }

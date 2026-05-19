@@ -65,5 +65,6 @@ module.exports = {
   get: (url, data) => request(url, 'GET', data),
   post: (url, data) => request(url, 'POST', data),
   put: (url, data) => request(url, 'PUT', data),
+  delete: (url, data) => request(url, 'DELETE', data),
   resolveImage
 };

@@ -85,6 +85,15 @@ def get_history():
     })
 
 
+@api_bp.route('/history', methods=['DELETE'])
+@login_required
+def clear_history():
+    """清除全部浏览历史"""
+    BrowseHistory.query.filter_by(user_id=g.current_user.id).delete()
+    db.session.commit()
+    return jsonify({'code': 200, 'msg': '浏览历史已清空'})
+
+
 @api_bp.route('/history/<int:dish_id>', methods=['POST'])
 @login_required
 def record_history(dish_id):

@@ -225,6 +225,38 @@ Page({
     }).catch(() => {});
   },
 
+  onChangePassword() {
+    wx.showModal({
+      title: '修改密码',
+      content: '请输入旧密码和新密码',
+      editable: true,
+      placeholderText: '旧密码',
+      success: (res1) => {
+        if (!res1.confirm || !res1.content) return;
+        wx.showModal({
+          title: '输入新密码',
+          editable: true,
+          placeholderText: '至少6位新密码',
+          success: (res2) => {
+            if (!res2.confirm || !res2.content) return;
+            if (res2.content.length < 6) {
+              wx.showToast({ title: '新密码至少6位', icon: 'none' });
+              return;
+            }
+            api.put('/user/password', {
+              old_password: res1.content,
+              new_password: res2.content
+            }).then(() => {
+              wx.showToast({ title: '密码修改成功', icon: 'success' });
+            }).catch(err => {
+              wx.showToast({ title: err.message || '修改失败', icon: 'none' });
+            });
+          }
+        });
+      }
+    });
+  },
+
   onAbout() {
     wx.showModal({
       title: '关于我们',

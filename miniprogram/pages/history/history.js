@@ -22,5 +22,22 @@ Page({
 
   onDishTap(e) {
     wx.navigateTo({ url: `/pages/detail/detail?id=${e.detail.id}` });
+  },
+
+  onClearAll() {
+    wx.showModal({
+      title: '清空记录',
+      content: '确定要清空所有浏览记录吗？',
+      success: (res) => {
+        if (res.confirm) {
+          api.delete('/history').then(() => {
+            this.setData({ list: [] });
+            wx.showToast({ title: '已清空', icon: 'success' });
+          }).catch(() => {
+            wx.showToast({ title: '操作失败', icon: 'none' });
+          });
+        }
+      }
+    });
   }
 });

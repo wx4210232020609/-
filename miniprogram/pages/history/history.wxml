@@ -1,6 +1,9 @@
 <view class="page">
   <view class="list">
-    <dish-card wx:for="{{list}}" wx:key="id" dish="{{item}}" bind:tap="onDishTap" />
+    <view class="clear-bar" wx:if="{{list.length > 0}}">
+      <text class="clear-btn" bindtap="onClearAll">🗑 清空记录</text>
+    </view>
+    <dish-card wx:for="{{list}}" wx:key="id" dish="{{item}}" showCounts="{{true}}" bind:tap="onDishTap" />
   </view>
   <view class="empty" wx:if="{{!loading && list.length === 0}}">
     <text>暂无浏览记录</text>
